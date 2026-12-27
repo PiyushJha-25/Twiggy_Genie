@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef, FormEvent } from "react";
 
 import {
@@ -73,7 +74,7 @@ export function Login({ signup }: { signup: boolean }) {
     }
   }
   return (
-    <main className="auth">
+    <main id="main-content" tabIndex={-1} className="auth">
       <div className="authart night">
         <Brand />
         <Art id={signup ? 1 : 10} />
@@ -475,7 +476,7 @@ export function Setup({ step }: { step: string }) {
     <>
       <BrandBar signedIn home="/home" />
       {index === 3 ? (
-        <main className="narrow centre stack">
+        <main id="main-content" tabIndex={-1} className="narrow centre stack">
           <Art id={14} cls="mascot" />
           <h1>All set, {profile.full_name?.split(" ")[0] || "foodie"}!</h1>
           <p>Genie will use these rules when you order.</p>
@@ -521,7 +522,7 @@ export function Setup({ step }: { step: string }) {
           </section>
         </main>
       ) : (
-        <main className="setup wrap">
+        <main id="main-content" tabIndex={-1} className="setup wrap">
           <div className="row between" role="list" aria-label="Onboarding progress">
             {["01 Location", "02 Food preferences", "03 Safety & budget"].map((item, n) => (
               <span
@@ -560,8 +561,9 @@ export function Setup({ step }: { step: string }) {
 
 export function Account({ assistant }: { assistant: boolean }) {
   const { profile, signout, email, cart } = useApp();
+  const pathname = usePathname();
   return (
-    <main className="wrap two profile">
+    <main id="main-content" tabIndex={-1} className="wrap two profile">
       <aside className="card stack sticky">
         <span className="avatar">{email?.slice(0, 1).toUpperCase()}</span>
         <strong>{profile.full_name || "Your account"}</strong>
@@ -586,7 +588,7 @@ export function Account({ assistant }: { assistant: boolean }) {
           <Volume2 />
           Voice &amp; speech
         </Link>
-        <Link href="/settings/assistants">
+        <Link href="/settings/assistants" aria-current={pathname === "/settings/assistants" ? "page" : undefined}>
           <Sparkles />
           Connected assistants
         </Link>
@@ -622,13 +624,21 @@ export function Account({ assistant }: { assistant: boolean }) {
   );
 }
 
+function publicMcpUrl() {
+  const explicit = process.env.NEXT_PUBLIC_MCP_URL?.trim();
+  if (explicit) return explicit;
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  if (base) return base.replace(/\/+$/, "") + "/mcp";
+  return process.env.NODE_ENV === "development" ? "http://127.0.0.1:8010/mcp" : "";
+}
+
 function Assistants() {
   const { email, notice, refresh } = useApp();
   const [access, token] = useState(""),
-    [url, set] = useState(""),
+    [url] = useState(publicMcpUrl),
     [guide, guideFor] = useState(""),
     [pending, busy] = useState(false);
-  useEffect(() => set((process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8010") + "/mcp"), []);
+  const localUrl = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(url);
   async function update(password?: string) {
     busy(true);
     token("");
@@ -668,7 +678,7 @@ function Assistants() {
           <div className="card stack" key={n}>
             <Bot />
             <h3>{n}</h3>
-            <button className="soft" onClick={() => guideFor(n)}>
+            <button type="button" className="soft" onClick={() => guideFor(n)}>
               View setup guide <ArrowRight />
             </button>
             {guide === n && (
@@ -679,9 +689,9 @@ function Assistants() {
                     "Open MCP settings and add a remote server.",
                     "Select Streamable HTTP in the inspector.",
                   ][i]
-                }{" "}
+                }                {" "}
                 Use the URL below and a private Authorization header with the Bearer scheme. Your client must
-                support custom headers. Localhost is accessible only on this computer.
+                support custom headers.{localUrl ? " Localhost is accessible only on this computer." : ""}
               </p>
             )}
           </div>
@@ -691,9 +701,23 @@ function Assistants() {
         <h2>MCP configuration</h2>
         <label>
           Server URL
-          <input value={url} readOnly />
+          <input
+            value={url}
+            readOnly
+            placeholder="Not configured for this deployment"
+            aria-describedby={!url ? "mcp-url-missing" : undefined}
+          />
         </label>
-        <button className="soft" onClick={() => copy(url)}>
+        {!url && (
+          <p className="warn" id="mcp-url-missing" role="status">
+            Assistant access is not configured for this deployment. Set NEXT_PUBLIC_MCP_URL or
+            NEXT_PUBLIC_API_BASE_URL to the public backend address, then rebuild the frontend.
+          </p>
+        )}
+        {localUrl && (
+          <small>This localhost URL works only in a browser on this computer.</small>
+        )}
+        <button type="button" className="soft" disabled={!url} onClick={() => copy(url)}>
           <Copy />
           Copy URL
         </button>
@@ -733,10 +757,10 @@ function Assistants() {
         </form>
         {access && (
           <div className="row">
-            <button className="soft" onClick={() => copy(access)}>
+            <button type="button" className="soft" onClick={() => copy(access)}>
               Copy private token
             </button>
-            <button onClick={() => token("")}>Dismiss</button>
+            <button type="button" onClick={() => token("")}>Dismiss</button>
           </div>
         )}
         <details>

@@ -165,6 +165,8 @@ class Results(BaseModel):
 
 class ExploreResults(Results):
     matched_restaurants: int = 0
+    suggestions: list[str] = Field(default_factory=list)
+    alternatives: list[str] = Field(default_factory=list)
 
 
 class MenuView(BaseModel):
@@ -233,6 +235,40 @@ class OrderView(BaseModel):
     history: list[Event]
     can_cancel: bool
     eta: ETA | None
+
+
+class ReorderItemPreview(BaseModel):
+    dish_id: str
+    name: str
+    quantity: int
+    previous_unit_price_paise: int
+    current_unit_price_paise: int | None
+    price_changed: bool
+    available: bool
+    compatible: bool
+    conflicts: list[str]
+    reasons: list[str]
+
+
+class ReorderPreview(BaseModel):
+    order_id: UUID
+    restaurant_id: str
+    restaurant_name: str
+    restaurant_city: str
+    restaurant_open: bool
+    current_restaurant_id: str | None
+    cart_has_items: bool
+    requires_switch: bool
+    cart_version: int
+    previous_total_paise: int
+    current_total_paise: int | None
+    budget_paise: int | None
+    remaining_paise: int | None
+    budget_approval_required: bool
+    price_changed: bool
+    can_reorder: bool
+    blocking_problems: list[str]
+    items: list[ReorderItemPreview]
 
 
 class Challenge(BaseModel):

@@ -5,10 +5,17 @@ import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+from database import settings
 from mcp_api import TOOLS
 
 # The only private commerce artifacts allowed into server-side pending state.
 PRIVATE = {"confirmation_id", "challenge_id", "budget_approval", "cart_id", "latitude", "longitude", "idempotency_key"}
+
+
+def mcp_url():
+    """In-process ASGI URL using the first configured public MCP authority."""
+    hosts = [host.strip() for host in settings.mcp_allowed_hosts.split(",") if host.strip() and "*" not in host]
+    return "http://" + (hosts[0] if hosts else "127.0.0.1:8010") + "/mcp"
 
 
 def public(value):
@@ -21,10 +28,10 @@ def public(value):
 
 @asynccontextmanager
 async def connect(app, token):
-    # Fixed authority, no token forwarding to a request-controlled host or proxy.
+    # Fixed configured authority, no token forwarding to a request-controlled host or proxy.
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), trust_env=False,
                                  headers={"Authorization": "Bearer " + token}) as http:
-        async with streamable_http_client("http://127.0.0.1:8010/mcp", http_client=http) as (rx, tx, _):
+        async with streamable_http_client(mcp_url(), http_client=http) as (rx, tx, _):
             async with ClientSession(rx, tx) as client:
                 await client.initialize()
                 if {tool.name for tool in (await client.list_tools()).tools} != set(TOOLS):

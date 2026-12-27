@@ -7,7 +7,7 @@ const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options"
 async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   if (
-    !/^\/api\/(?:health|auth\/(login|signup|me|logout)|profile(?:\/assistant)?|addresses(?:\/[a-f0-9-]{36}(?:\/select)?)?|restaurants(?:\/R\d{3}(?:\/(?:menu|reviews))?)?|cart(?:\/(?:items(?:\/D\d{4})?|replace))?|orders(?:\/(?:preview|place|[a-f0-9-]{36}(?:\/(?:cancel|history|reorder|feedback(?:\/dismiss)?))?))?|feedback\/reminder|squads(?:\/(?:join|[a-f0-9-]{36}(?:\/(?:preferences|ready|leave|close|restaurant|recommendations|menu|invitations(?:\/[a-f0-9-]{36}\/revoke)?|members\/[a-f0-9-]{36}\/remove|cart\/items(?:\/D\d{4})?|checkout\/(?:preview|place)|order(?:\/cancel(?:\/preview)?)?))?))?|genie\/(history|stream|new))$/.test(
+    !/^\/api\/(?:health|auth\/(login|signup|me|logout)|profile(?:\/assistant)?|addresses(?:\/[a-f0-9-]{36}(?:\/select)?)?|restaurants(?:\/R\d{3}(?:\/(?:menu|reviews))?)?|cart(?:\/(?:items(?:\/D\d{4})?|replace))?|orders(?:\/(?:preview|place|[a-f0-9-]{36}(?:\/(?:cancel|history|reorder(?:-preview)?|feedback(?:\/dismiss)?))?))?|feedback\/reminder|squads(?:\/(?:join|[a-f0-9-]{36}(?:\/(?:preferences|ready|leave|close|restaurant|recommendations|menu|invitations(?:\/[a-f0-9-]{36}\/revoke)?|members\/[a-f0-9-]{36}\/remove|cart\/items(?:\/D\d{4})?|checkout\/(?:preview|place)|order(?:\/cancel(?:\/preview)?)?))?))?|genie\/(history|stream|new))$/.test(
       pathname,
     )
   )

@@ -17,7 +17,7 @@ from commerce.contracts import Input, Search
 from genie_flow import Turn, redact
 from genie_tools import connect, Tools, Refusal
 from identity import DB, Principal, bearer_token
-from models import Conversation, User
+from models import Conversation, Profile, User
 from nvidia import PlannerError
 
 router = APIRouter(prefix="/api/genie", tags=["Genie"])
@@ -95,7 +95,10 @@ def claim(user, db, body):
     row.revision += 1
     row.pending = None
     row.busy_until = int(time.time()) + 100
-    data = db.get_bind(), owner, row.revision, row.memory, row.history, pending
+    memory = dict(row.memory)
+    profile = db.get(Profile, owner)
+    memory["_profile_language"] = profile.language if profile else "en"
+    data = db.get_bind(), owner, row.revision, memory, row.history, pending
     try:
         db.commit()
     except IntegrityError:

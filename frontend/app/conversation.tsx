@@ -20,7 +20,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { api, Cart, Details, Failure, Order, money, message, request, label, useClock, useRead } from "./client";
+import { api, Cart, Details, Failure, Order, Store, money, message, request, label, useClock, useRead } from "./client";
 import {
   Art,
   Brand,
@@ -183,7 +183,7 @@ function ReviewCard({
           </p>
           {s.alternatives?.map((a) => (
             <p key={a.dish_id}>
-              {a.name || "Reduce to " + a.quantity + " portions"} ·{" "}
+              {a.name || "Reduce to " + a.quantity + (a.quantity === 1 ? " portion" : " portions")} ·{" "}
               {money(a.unit_price_paise || a.proposed_total_paise || 0)}
             </p>
           ))}
@@ -284,6 +284,7 @@ function Transcript({
   turn,
   send,
   active,
+  showOrderCard,
   slow = false,
   last,
   speaking = false,
@@ -294,6 +295,7 @@ function Transcript({
   turn: Turn;
   send: (s: string) => void;
   active: boolean;
+  showOrderCard: boolean;
   slow?: boolean;
   last: boolean;
   speaking?: boolean;
@@ -420,16 +422,15 @@ function Transcript({
           ))}
         </div>
       )}
-      {order && (
-        <Link href={"/orders/" + order.order_id} className="lav">
-          View simulated order <ArrowRight />
-        </Link>
-      )}
+      {order?.order_id && !active && (showOrderCard
+        ? <CurrentOrder id={order.order_id} send={send} disabled={!last} />
+        : <Link href={"/orders/" + order.order_id} className="lav">View simulated order <ArrowRight /></Link>)}
     </article>
   );
 }
 function CurrentOrder({ id, send, disabled }: { id: string; send: (message: string) => void; disabled: boolean }) {
   const { order, error, offline, refresh } = useTracking(id);
+  const { value: store } = useRead<Store>(order ? "restaurants/" + order.restaurant_id : undefined);
   return error || offline ? (
     <Problem retry={refresh}>{error || "Status paused. Showing the last known order status."}</Problem>
   ) : !order ? (
@@ -446,7 +447,7 @@ function CurrentOrder({ id, send, disabled }: { id: string; send: (message: stri
           </button>
         )}
       </div>
-      <Live order={order} />
+      <Live order={order} store={store} />
     </section>
   );
 }
@@ -522,15 +523,23 @@ export function Conversation() {
   const current = records.reduce((n, t, i) => (t.boundary ? i + 1 : n), 0);
   const offset = start < 0 ? -start - 1 : current;
   const turns = records.slice(offset);
-  const currentOrder = records.slice(current);
-  const orderId = [...currentOrder, ...(draft ? [draft] : [])]
-    .reverse()
-    .flatMap((t) => t.events)
-    .find((e) => e.event === "order")?.data.order_id;
+  const trackedOrders = new Set<string>();
+  const trackingTurns = new Set<number>();
+  for (const turn of turns) {
+    const id = turn.events.find((event) => event.event === "order")?.data.order_id;
+    if (id && !trackedOrders.has(id)) {
+      trackedOrders.add(id);
+      trackingTurns.add(turn.revision);
+    }
+  }
+  const hasMessages = turns.some((t) => !t.boundary) || !!draft;
+  const jumpLatest = useCallback(() => {
+    follow(true);
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }, []);
   useEffect(() => {
-    if (bottom && feed.current)
-      feed.current.scrollTop = draft || thread?.history.at(-1)?.message ? feed.current.scrollHeight : 0;
-  }, [thread, draft, bottom]);
+    if (bottom && hasMessages && feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }, [thread, draft, bottom, hasMessages, start]);
   useEffect(() => {
     if (!running) { setSlow(false); return; }
     const timer = setTimeout(() => setSlow(true), 8000);
@@ -792,7 +801,7 @@ export function Conversation() {
     return () => clearTimeout(timer);
   }, [activeReview, running, read]);
   return (
-    <main className="workspace">
+    <main id="main-content" tabIndex={-1} className="workspace">
       <aside className="rail">{rail}</aside>
       <section className="chat">
         <div className="chatbar row between">
@@ -813,7 +822,7 @@ export function Conversation() {
           ref={feed}
           onScroll={(e) => {
             const el = e.currentTarget;
-            follow(el.scrollHeight - el.scrollTop - el.clientHeight < 100);
+            follow(!hasMessages || el.scrollHeight - el.scrollTop - el.clientHeight < 100);
           }}
         >
           {start < 0 && (
@@ -821,7 +830,7 @@ export function Conversation() {
               className="soft"
               onClick={() => {
                 begin(0);
-                follow(true);
+                requestAnimationFrame(jumpLatest);
               }}
             >
               Return to current chat
@@ -885,6 +894,7 @@ export function Conversation() {
                   send={send}
                   last={t.revision === thread?.revision && !blocked && !activeReview}
                   active={false}
+                  showOrderCard={trackingTurns.has(t.revision)}
                   speaking={speakingRevision === t.revision}
                   speechSupported={speechSupported}
                   onRead={() => toggleReply(t.text, t.revision)}
@@ -893,11 +903,10 @@ export function Conversation() {
               ),
             )
           )}
-          {draft && <Transcript turn={draft} send={send} last={false} active={running} slow={slow} />}
+          {draft && <Transcript turn={draft} send={send} last={false} active={running} showOrderCard={false} slow={slow} />}
           {thread?.busy && !running && (
             <p role="status">Finishing a previous request… Checking again shortly.</p>
           )}
-          {orderId && !running && <CurrentOrder id={orderId} send={send} disabled={blocked || !!activeReview} />}
           {activeReview && !running && !error && (
             <ReviewCard
               review={activeReview}
@@ -913,14 +922,14 @@ export function Conversation() {
         </div>
         <footer className="composer stack">
           <div className="row between">
-            {!bottom && (
-              <button className="soft" onClick={() => follow(true)}>
+            {!bottom && hasMessages && (
+              <button className="soft" onClick={jumpLatest}>
                 <ArrowDown />
                 Jump to latest
               </button>
             )}
             <button className="mobile soft" onClick={() => open("cart")}>
-              Cart · {money(cart.total_paise)} · {count(cart)} portions
+              Cart · {money(cart.total_paise)} · {count(cart)} {count(cart) === 1 ? "portion" : "portions"}
             </button>
             {running && (
               <button className="soft" onClick={() => live.current?.abort()}>
@@ -930,7 +939,7 @@ export function Conversation() {
             )}
           </div>
           {activeReview ? (
-            <button className="btn" disabled={blocked} onClick={() => follow(true)}>
+            <button className="btn" disabled={blocked} onClick={jumpLatest}>
               Jump to pending review
             </button>
           ) : (

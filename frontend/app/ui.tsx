@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -32,7 +32,14 @@ import {
   X,
 } from "lucide-react";
 import { api, Cart, Dish, Profile, Store, cities, label, dietNames, money, useRead, message } from "./client";
-import { ILLUSTRATIVE_NOTE, ILLUSTRATIVE_SHORT, dishArt, fallbackArt, restaurantArt } from "./art";
+import {
+  ILLUSTRATIVE_COMPACT,
+  ILLUSTRATIVE_NOTE,
+  ILLUSTRATIVE_SHORT,
+  dishArt,
+  fallbackArt,
+  restaurantArt,
+} from "./art";
 import { HeaderExtras } from "./header-extra";
 
 export const categories = [
@@ -89,7 +96,8 @@ export function Art({
       )}
       {illustrative && (
         <span className="illus-tag" aria-hidden="true">
-          {ILLUSTRATIVE_SHORT}
+          <span className="illus-tag-full">{ILLUSTRATIVE_SHORT}</span>
+          <span className="illus-tag-short">{ILLUSTRATIVE_COMPACT}</span>
         </span>
       )}
     </span>
@@ -217,7 +225,13 @@ export function Sheet({ children, close, title }: { children: ReactNode; close: 
 
 export type Action = () => Promise<void>;
 export type Pick = Dish & { restaurant_id?: string; restaurant?: string };
-export type Mutation = { path: string; body?: Record<string, unknown>; method?: string; description: string };
+export type Mutation = {
+  path: string;
+  body?: Record<string, unknown>;
+  method?: string;
+  description: string;
+  confirmed?: boolean;
+};
 export type AppState = {
   profile: Profile;
   cart: Cart;
@@ -249,6 +263,7 @@ function LocationPicker() {
   const [confirm, setConfirm] = useState<(() => void) | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   const addresses = useRead<SavedAddress[]>("addresses");
   const selected = addresses.value?.find((row) => row.selected);
   const address = selected?.address || profile.address;
@@ -295,15 +310,17 @@ function LocationPicker() {
       <MapPin /><span className="location-text">Deliver to <b>{selected?.label || "Home"} · {address || "Choose address"}</b><small>{city || "Choose city"}</small></span><ChevronDown />
     </button>
     {open && createPortal(<div className="location-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <div ref={panel} tabIndex={-1} className="location-panel card stack" role="dialog" aria-modal="true" aria-label="Delivery location"
+      <div ref={panel} tabIndex={-1} className="location-panel card stack" role="dialog" aria-modal="true" aria-labelledby={titleId}
         onKeyDown={(event) => {
           if (event.key !== "Tab") return;
           const focusable = [...(panel.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input, select, textarea") || [])];
-          if (!focusable.length) return;
-          if (event.shiftKey && document.activeElement === focusable[0]) { event.preventDefault(); focusable.at(-1)?.focus(); }
-          else if (!event.shiftKey && document.activeElement === focusable.at(-1)) { event.preventDefault(); focusable[0].focus(); }
+          if (!focusable.length) { event.preventDefault(); return; }
+          const active = document.activeElement;
+          const inside = !!active && !!panel.current?.contains(active);
+          if (event.shiftKey && (active === focusable[0] || active === panel.current || !inside)) { event.preventDefault(); focusable.at(-1)?.focus(); }
+          else if (!event.shiftKey && (active === focusable.at(-1) || !inside)) { event.preventDefault(); focusable[0].focus(); }
         }}>
-        <div className="row between"><h2>Delivery location</h2><button className="round" aria-label="Close location" onClick={close}><X /></button></div>
+        <div className="row between"><h2 id={titleId}>Delivery location</h2><button type="button" className="round" aria-label="Close location" onClick={close}><X /></button></div>
         <button className="soft" onClick={locate} type="button"><MapPin /> Use current location</button>
         {geo && <small role="status">{geo}</small>}
         {addresses.error && <Problem retry={addresses.refresh}>{addresses.error}</Problem>}
@@ -343,8 +360,8 @@ function LocationPicker() {
         </form>
         {confirm && <div className="lav stack" role="alertdialog" aria-label="Change delivery city">
           <b>Change delivery city?</b><p>Your cart will stay intact. Items may need editing before checkout in the new city.</p>
-          <div className="row"><button className="btn" onClick={() => {const next = confirm;setConfirm(null);next();}}>Change city</button>
-            <button className="soft" onClick={() => setConfirm(null)}>Keep current city</button></div>
+          <div className="row"><button type="button" className="btn" onClick={() => {const next = confirm;setConfirm(null);next();}}>Change city</button>
+            <button type="button" className="soft" onClick={() => setConfirm(null)}>Keep current city</button></div>
         </div>}
         {error && <Problem>{error}</Problem>}
       </div>
@@ -545,11 +562,13 @@ export function Prompt({
   onSend,
   initial = "",
   disabled = false,
+  busy = false,
   voice,
 }: {
   onSend: (s: string) => void;
   initial?: string;
   disabled?: boolean;
+  busy?: boolean;
   voice?: () => void;
 }) {
   const [value, set] = useState(initial);
@@ -578,8 +597,13 @@ export function Prompt({
           <Mic />
         </button>
       )}
-      <button className="round" aria-label="Send request" disabled={disabled}>
-        {voice ? <ArrowUp /> : <ArrowRight />}
+      <button
+        className="round"
+        aria-label={busy ? "Sending request" : "Send request"}
+        aria-busy={busy || undefined}
+        disabled={disabled}
+      >
+        {busy ? <span className="spinner" aria-hidden="true" /> : voice ? <ArrowUp /> : <ArrowRight />}
       </button>
     </form>
   );
@@ -679,12 +703,13 @@ export function Card({
 }) {
   const { choose, mutate, cart, saving } = useApp();
   const [why, explain] = useState(false);
+  const whyId = useId();
   const detail = () => choose(dish);
   const blocked = !dish.eligible;
   const inCart = !readOnly && !select && !swap && cart.items.find((line) => line.dish_id === dish.dish_id);
   return (
     <article className="card meal">
-      <button className="picture" onClick={detail} aria-label={"View " + dish.name}>
+      <button type="button" className="picture" onClick={detail} aria-label={"View " + dish.name}>
         <DishImage name={dish.name} />
         {position && <b>{position}</b>}
       </button>
@@ -697,7 +722,7 @@ export function Card({
           </span>
         </div>
         <div className="row between">
-          <button className="dishname" onClick={detail}>
+          <button type="button" className="dishname" onClick={detail}>
             {dish.name}
           </button>
           <strong>{money(dish.price_paise)}</strong>
@@ -715,23 +740,24 @@ export function Card({
           {reasonChips.slice(0, 3).map((chip) => <span key={chip}>{chip}</span>)}
         </div> : reason && <p className="pickreason">{reason}</p>}
         {why && (
-          <div className="why">
+          <div className="why" id={whyId}>
             {reason && <p>{reason}</p>}
             <Safety dish={dish} />
             {cart.remaining_paise != null && (
               <p>
-                After one portion: {money(cart.remaining_paise - dish.price_paise)} left on this budget,
-                before any restaurant switch.
+                {cart.remaining_paise - dish.price_paise >= 0
+                  ? `After one portion: ${money(cart.remaining_paise - dish.price_paise)} left on this budget, before any restaurant switch.`
+                  : `After one portion: ${money(dish.price_paise - cart.remaining_paise)} over this budget, before any restaurant switch.`}
               </p>
             )}
           </div>
         )}
         <div className="row between foot">
-          <button className="link" aria-expanded={why} onClick={() => explain(!why)}>
+          <button type="button" className="link" aria-expanded={why} aria-controls={why ? whyId : undefined} onClick={() => explain(!why)}>
             Why this meal?
           </button>
           {swap && (
-            <button onClick={swap} className="link">
+            <button type="button" onClick={swap} className="link">
               Swap
             </button>
           )}
@@ -739,7 +765,7 @@ export function Card({
             mutate({path:"cart/items/" + dish.dish_id, method: quantity ? "PATCH" : "DELETE",
               body: quantity ? {quantity, cart_version:cart.version} : undefined,
               description: quantity ? "Change " + dish.name + " to " + quantity + " portions" : "Remove " + dish.name + "?"})} /> :
-          <button className="btn small" disabled={saving} onClick={blocked ? detail : select || detail}>
+          <button type="button" className="btn small" disabled={saving} onClick={blocked ? detail : select || detail}>
             {blocked ? "Review" : select ? "Choose" : "Add"}
             {!blocked && <Plus />}
           </button>)}

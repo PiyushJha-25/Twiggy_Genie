@@ -163,7 +163,9 @@ function explainPick(
     matched ? `a ${period.label.toLowerCase()} pick` : "an eligible fallback outside the soft time picks",
     store.is_open ? "open now" : "closed",
     dish.eta.minutes + " min estimated arrival",
-    rupees(dish.price_paise) + (budgetPaise ? ` within your ${rupees(budgetPaise)} budget` : " within budget"),
+    budgetPaise
+      ? `${rupees(dish.price_paise)} within your ${rupees(budgetPaise)} budget for this dish alone; adding it depends on your remaining cart budget`
+      : `${rupees(dish.price_paise)} for this dish alone; adding it depends on your remaining cart budget`,
     `spice ${dish.spice_level}/5, ${spiceNote}`,
     `${dishLabel(dish.veg_type)} and compatible with your saved food rules`,
     dish.rating + "/5 rating",
@@ -209,7 +211,9 @@ export function rankDishes(
       const reasons = [
         matched ? `${period.label} idea` : `${dish.rating}/5 catalogue rating`,
         `${dish.eta.minutes} min estimated`,
-        budgetPaise ? `${rupees(dish.price_paise)} within Budget Lock` : rupees(dish.price_paise),
+        budgetPaise
+          ? `${rupees(dish.price_paise)} standalone, within ${rupees(budgetPaise)} Budget Lock; cart balance checked on Add`
+          : `${rupees(dish.price_paise)} standalone; cart balance checked on Add`,
       ];
       if (ownDishScore && ownDishScore >= 4) reasons[0] = `You rated this ${ownDishScore}/5`;
       ranked.push({

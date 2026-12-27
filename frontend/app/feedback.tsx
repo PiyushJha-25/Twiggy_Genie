@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Star, X } from "lucide-react";
 import { api, Order, Store, message, useRead } from "./client";
-import { Busy, DishImage, Problem, Sheet } from "./ui";
+import { Busy, DishImage, Problem, Sheet, useApp } from "./ui";
 
 type Feedback = {
   order_id: string; overall: number; food: number; delivery: number;
@@ -31,6 +31,7 @@ function Stars({ value, onChange, title }: { value: number; onChange?: (rating: 
 }
 
 export function FeedbackAction({ order, onSaved }: { order: Order; onSaved?: () => void }) {
+  const { notice } = useApp();
   const { value, error, refresh } = useRead<Feedback | null>("orders/" + order.order_id + "/feedback");
   const [open, show] = useState(false);
   const [done, complete] = useState(false);
@@ -41,6 +42,7 @@ export function FeedbackAction({ order, onSaved }: { order: Order; onSaved?: () 
   const [tags, setTags] = useState<string[]>([]);
   const [review, setReview] = useState("");
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
   const [failure, fail] = useState("");
   const store = useRead<Store>(open ? "restaurants/" + order.restaurant_id : undefined);
   useEffect(() => {
@@ -59,19 +61,20 @@ export function FeedbackAction({ order, onSaved }: { order: Order; onSaved?: () 
   const close = () => { show(false); complete(false); fail(""); };
   const allowed = overall <= 2 ? negative : positive;
   async function submit() {
-    if (busy) return;
+    if (saving.current) return;
     if (!overall || !food || !delivery || order.items.some(item => !dishes[item.dish_id])) {
       fail("Rate the order, food, delivery and every dish."); return;
     }
-    setBusy(true); fail("");
+    saving.current = true; setBusy(true); fail("");
     try {
       await api("orders/" + order.order_id + "/feedback",
         {overall, food, delivery, dish_ratings:dishes, tags:tags.filter(tag => allowed.includes(tag)), review},
         value?.overall ? "PATCH" : "POST");
-      complete(true); refresh(); onSaved?.();
+      complete(true); notice(value?.overall ? "Your review changes were saved." : "Your review was submitted. Thank you!");
+      refresh(); onSaved?.();
       window.dispatchEvent(new Event("twiggy:feedback-changed"));
     } catch (error) { fail(message(error)); }
-    finally { setBusy(false); }
+    finally { saving.current = false; setBusy(false); }
   }
   return <>
     {error ? <Problem retry={refresh}>{error}</Problem> :

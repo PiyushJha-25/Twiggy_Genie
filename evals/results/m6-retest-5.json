@@ -1,0 +1,53 @@
+{
+  "selected_ids": [
+    5
+  ],
+  "executed": 1,
+  "passed": 0,
+  "failed": 1,
+  "skipped": 0,
+  "task_success_percent": 0.0,
+  "constraint_violations": {},
+  "hosted_model_attempts": 1,
+  "hosted_model_responses": 1,
+  "average_tool_calls": 3.0,
+  "average_latency_seconds": 3.547,
+  "llm_cost": {
+    "actual_billed_inr": null,
+    "provider_token_usage": null,
+    "estimated_incremental_inr": 0,
+    "method": "Assumes NVIDIA free quota with no paid overage. The current streaming client does not receive provider token usage or billing data; check the NVIDIA dashboard."
+  },
+  "blocked": null,
+  "cases": [
+    {
+      "id": 5,
+      "expected": {
+        "asks_again_above_2000": true
+      },
+      "status": "fail",
+      "tool_calls": 3,
+      "latency_seconds": 3.547,
+      "constraint_violations": [],
+      "failure_reasons": [
+        "NO_GROUNDED_OPTIONS"
+      ],
+      "model_attempts": 1,
+      "model_responses": 1,
+      "plan_sources": [
+        "provider"
+      ],
+      "actual": {
+        "initial_intent": "search_restaurants",
+        "recommendation_count": 0,
+        "review_kind": null,
+        "order_before_approval": false
+      }
+    }
+  ],
+  "security": {
+    "fresh_users": true,
+    "eight_tools": true
+  },
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+}

@@ -5,15 +5,16 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import select, update
+from sqlalchemy.orm import selectinload
 
 from database import settings
 from models import (
-    STATUSES, Order, OrderConfirmation, OrderItem, OrderStatusEvent,
+    STATUSES, Dish, Order, OrderConfirmation, OrderItem, OrderStatusEvent,
 )
-from .basket import Basket, digest, now, transaction
+from .basket import Basket, digest, minimum, now, transaction
 from .contracts import (
     CartView, Challenge, CommerceError, Destination, Edit, Event, OrderView, Place, Preview, PurchasedItem,
-    Restrictions,
+    ReorderItemPreview, ReorderPreview, Restrictions,
 )
 
 STAGES = STATUSES[:5]
@@ -202,7 +203,8 @@ class Commerce(Basket):
         return self.summary(order)
 
     @transaction
-    def order_history(self, scope: str, limit: int, offset: int) -> list[OrderView]:
+    def order_history(self, scope: str, limit: int, offset: int,
+                      status: str | None = None) -> list[OrderView]:
         terminal = (CANCELLED, STAGES[-1])
         query = select(Order).filter_by(user_id=self.user.id)
         active = self.db.scalars(query.where(Order.status.not_in(terminal))
@@ -212,8 +214,87 @@ class Commerce(Basket):
             self.reconcile(order, instant)
         if scope != "all":
             query = query.where(Order.status.in_(terminal) if scope == "past" else Order.status.not_in(terminal))
+        if status:
+            query = query.where(Order.status == status)
         page = query.order_by(Order.created_at.desc(), Order.id).offset(offset).limit(limit)
         return [self.summary(o) for o in self.db.scalars(page)]
+
+    @transaction
+    def preview_reorder(self, order_id: UUID) -> ReorderPreview:
+        self.lock_cart()
+        order = self.owned_order(order_id)
+        store = self.store(order.restaurant_id)
+        purchased = self.purchased_items(order)
+        dish_ids = [i.dish_id for i in purchased]
+        dishes = {}
+        if dish_ids:
+            dishes = {d.id: d for d in self.db.scalars(
+                select(Dish).where(Dish.id.in_(dish_ids)).options(selectinload(Dish.allergens))
+            ).all()}
+        current_restaurant_id = None
+        if self.lines:
+            current_restaurant_id = self.db.scalar(
+                select(Dish.restaurant_id).where(Dish.id.in_(list(self.lines))).limit(1)
+            )
+        city_matches = bool(self.destination and self.destination.city == store.city)
+        blocking = set()
+        if not store.is_open:
+            blocking.add("RESTAURANT_CLOSED")
+        if not city_matches:
+            blocking.add("DELIVERY_CITY_MISMATCH")
+        preview_items = []
+        current_total = 0
+        priced = True
+        for item in purchased:
+            dish = dishes.get(item.dish_id)
+            reasons = set()
+            conflicts = []
+            if dish is None:
+                current_price = None
+                available = False
+                compatible = False
+                priced = False
+                reasons.add("DISH_NOT_FOUND")
+                blocking.add("DISH_NOT_FOUND")
+            else:
+                info = self.inspect_dish(store, dish, self.rules)
+                current_price = info.price_paise
+                conflicts = list(info.conflicts)
+                compatible = info.compatible
+                available = store.is_open and city_matches
+                reasons.update(conflicts)
+                blocking.update(conflicts)
+                if not store.is_open:
+                    reasons.add("RESTAURANT_CLOSED")
+                if not city_matches:
+                    reasons.add("DELIVERY_CITY_MISMATCH")
+                if available and compatible:
+                    current_total += current_price * item.quantity
+            price_changed = current_price is not None and current_price != item.unit_price_paise
+            if price_changed:
+                reasons.add("PRICE_CHANGED")
+            preview_items.append(ReorderItemPreview(
+                dish_id=item.dish_id, name=item.name_snapshot, quantity=item.quantity,
+                previous_unit_price_paise=item.unit_price_paise,
+                current_unit_price_paise=current_price, price_changed=price_changed,
+                available=available, compatible=compatible, conflicts=conflicts,
+                reasons=sorted(reasons),
+            ))
+        total = current_total if priced and not blocking else None
+        cap = minimum(self.profile.budget_paise, self.rules.budget_paise)
+        remaining = cap - total if cap and total is not None else None
+        return ReorderPreview(
+            order_id=order.id, restaurant_id=store.id, restaurant_name=store.name,
+            restaurant_city=store.city, restaurant_open=store.is_open,
+            current_restaurant_id=current_restaurant_id, cart_has_items=bool(self.lines),
+            requires_switch=bool(current_restaurant_id and current_restaurant_id != store.id),
+            cart_version=self.cart.version, previous_total_paise=order.total_paise,
+            current_total_paise=total, budget_paise=cap, remaining_paise=remaining,
+            budget_approval_required=bool(remaining is not None and remaining < 0),
+            price_changed=any(item.price_changed for item in preview_items),
+            can_reorder=not blocking and priced, blocking_problems=sorted(blocking),
+            items=preview_items,
+        )
 
     @transaction
     def reorder(self, order_id: UUID, body: Edit) -> CartView:

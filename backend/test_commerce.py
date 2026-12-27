@@ -37,6 +37,20 @@ class CommerceChecks(fixtures.ApiFixture):
         super().setUp()
         self.auth = self.evaluate(**EXAMPLE)
 
+    def test_search_typo_suggestions_and_safe_alternatives(self):
+        self.auth = self.evaluate(diet="nonveg", allergens=[], city="Mumbai", budget=5000)
+        exact = self.request("restaurants", params={"q": "  CHICKEN   BIRYANI  ", "limit": 100})
+        self.assertGreater(exact["matched_dishes"], 0)
+        typo = self.request("restaurants", params={"q": "chiken birynai", "limit": 100})
+        self.assertEqual(typo["matched_dishes"], 0)
+        self.assertTrue(any("chicken biryani" in name.casefold() for name in typo["suggestions"]))
+        self.assertEqual(self.request("restaurants", params={"q": "!!!"})["suggestions"], [])
+        self.assertGreater(self.request("restaurants", params={"q": "idli"})["matched_dishes"], 0)
+        self.auth = self.evaluate(diet="veg", allergens=[], city="Pune", budget=400)
+        unavailable = self.request("restaurants", params={"q": "paneer biryani"})
+        self.assertEqual(unavailable["matched_dishes"], 0)
+        self.assertTrue(any("paneer" in name.casefold() for name in unavailable["alternatives"]))
+
     def request(self, path, body=None, *, method=None, actor=None, status=200, params=None):
         response = self.client.request(method or ("GET" if body is None else "POST"),
                                        "/api/" + path, json=body, params=params,
@@ -412,6 +426,95 @@ class CommerceChecks(fixtures.ApiFixture):
         self.assertEqual(self.request(path, {})["total_paise"], order["total_paise"] + 1)
         self.assertEqual(self.request("orders/" + order["order_id"])["total_paise"], order["total_paise"])
         self.assertEqual(len(self.request("orders")), 1)
+
+    def test_reorder_preview_revalidates_and_explains(self):
+        order = self.order()
+        path = "orders/" + order["order_id"] + "/reorder-preview"
+        preview = self.request(path)
+        self.assertEqual(preview["restaurant_id"], FIRST["id"])
+        self.assertFalse(preview["cart_has_items"])
+        self.assertFalse(preview["requires_switch"])
+        self.assertTrue(preview["can_reorder"])
+        self.assertFalse(preview["price_changed"])
+        self.assertEqual(preview["current_total_paise"], order["total_paise"])
+        self.assertEqual(preview["items"][0]["previous_unit_price_paise"], ONE["price"] * 100)
+
+        old_price = self.mutate(Dish, ONE["id"], price_paise=ONE["price"] * 100 + 1)
+        self.addCleanup(self.mutate, Dish, ONE["id"], **old_price)
+        changed = self.request(path)
+        self.assertTrue(changed["price_changed"])
+        self.assertTrue(changed["items"][0]["price_changed"])
+        self.assertEqual(changed["items"][0]["current_unit_price_paise"], ONE["price"] * 100 + 1)
+        self.assertIn("PRICE_CHANGED", changed["items"][0]["reasons"])
+        self.assertEqual(changed["current_total_paise"], order["total_paise"] + 1)
+
+        self.add(OTHER)
+        switched = self.request(path)
+        self.assertTrue(switched["cart_has_items"])
+        self.assertTrue(switched["requires_switch"])
+        self.assertEqual(switched["current_restaurant_id"], OTHER["restaurant_id"])
+        self.assertEqual(switched["current_total_paise"], order["total_paise"] + 1)
+
+        self.request("profile", {"budget": 1}, method="PATCH")
+        budget = self.request(path)
+        self.assertTrue(budget["budget_approval_required"])
+        self.assertLess(budget["remaining_paise"], 0)
+        self.assertTrue(budget["can_reorder"])
+        self.request("profile", {"budget": 5000}, method="PATCH")
+
+        self.mutate(Restaurant, FIRST["id"], is_open=False)
+        self.addCleanup(self.mutate, Restaurant, FIRST["id"], is_open=True)
+        closed = self.request(path)
+        self.assertFalse(closed["can_reorder"])
+        self.assertIn("RESTAURANT_CLOSED", closed["blocking_problems"])
+        self.assertFalse(closed["items"][0]["available"])
+        self.assertIn("RESTAURANT_CLOSED", closed["items"][0]["reasons"])
+        self.mutate(Restaurant, FIRST["id"], is_open=True)
+
+        other = self.evaluate(**EXAMPLE)
+        self.request(path, actor=other, status=404)
+
+    def test_reorder_preview_reports_restrictions_and_replaces_after_confirmation(self):
+        restricted = next(d for d in DISHES.values() if d["allergens"] and d["restaurant_id"] == FIRST["id"])
+        self.request("cart", method="DELETE")
+        self.add(restricted)
+        order = self.place(self.preview())
+        path = "orders/" + order["order_id"] + "/reorder-preview"
+        self.request("profile", {"allergens": restricted["allergens"]}, method="PATCH")
+        blocked = self.request(path)
+        self.assertFalse(blocked["can_reorder"])
+        self.assertIn("ALLERGEN_CONFLICT", blocked["blocking_problems"])
+        self.assertFalse(blocked["items"][0]["compatible"])
+        self.assertIn("ALLERGEN_CONFLICT", blocked["items"][0]["reasons"])
+        self.request("profile", {"allergens": []}, method="PATCH")
+        ready = self.request(path)
+        self.assertTrue(ready["can_reorder"])
+        self.add(OTHER)
+        switched = self.request(path)
+        self.assertTrue(switched["requires_switch"])
+        cart = self.request("orders/" + order["order_id"] + "/reorder", {
+            "cart_version": switched["cart_version"], "approve_switch": True,
+        })
+        self.assertEqual(cart["restaurant_id"], FIRST["id"])
+        self.assertEqual(cart["items"][0]["dish_id"], restricted["id"])
+        self.assertEqual(len(self.request("orders")), 1)
+
+    def test_history_status_filters_and_validation(self):
+        start = datetime.now(timezone.utc)
+        with patch.object(settings, "order_stage_seconds", (5, 6, 7, 8)), patch("commerce.orders.now", return_value=start):
+            delivered = self.order()
+            cancelled = self.order()
+            self.assertEqual(self.request("orders/" + cancelled["order_id"] + "/cancel", {})["status"], STATUSES[-1])
+        with patch("commerce.orders.now", return_value=start + timedelta(seconds=20)):
+            active = self.order()
+        with patch("commerce.orders.now", return_value=start + timedelta(seconds=27)):
+            delivered_rows = self.request("orders", params={"scope": "past", "status": "DELIVERED"})
+            cancelled_rows = self.request("orders", params={"scope": "past", "status": "CANCELLED"})
+            active_rows = self.request("orders", params={"scope": "current"})
+            self.assertEqual([row["order_id"] for row in delivered_rows], [delivered["order_id"]])
+            self.assertEqual([row["order_id"] for row in cancelled_rows], [cancelled["order_id"]])
+            self.assertEqual([row["order_id"] for row in active_rows], [active["order_id"]])
+            self.request("orders", params={"scope": "past", "status": "BOGUS"}, status=422)
 
     def test_an_address_is_required_for_regular_accounts(self):
         account = self.request("auth/signup", {"email": f"{uuid4().hex}@example.org",

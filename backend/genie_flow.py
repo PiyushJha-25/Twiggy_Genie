@@ -7,7 +7,7 @@ from uuid import uuid4
 import nvidia
 from commerce.contracts import Filters, Restrictions, Search, Challenge
 from genie_tools import Refusal, public
-from commerce.catalogue import stricter
+from commerce.catalogue import grounded_suggestions, stricter
 
 QUESTIONS = {
     "dish": ("Which dish should I use?", "Kaunsi dish chahiye?"),
@@ -93,7 +93,7 @@ def search_filters(filters):
 CUISINES = {
     "south indian": "South Indian", "north indian": "North Indian", "street food": "Street Food",
     "biryani": "Biryani", "chinese": "Chinese", "seafood": "Seafood",
-    "healthy": "Healthy", "desserts": "Desserts", "दक्षिण भारतीय": "South Indian",
+    "healthy": "Healthy", "desserts": "Desserts", "dessert": "Desserts", "दक्षिण भारतीय": "South Indian",
     "उत्तर भारतीय": "North Indian", "चाइनीज": "Chinese",
 }
 
@@ -106,9 +106,29 @@ def mentioned_cuisine(message):
     return None
 
 
+def vague_initial_request(message, memory):
+    """Ask once for a food preference when the opening request supplies no food direction."""
+    if memory.get("cards") or memory.get("filters"):
+        return False
+    text = re.sub(r"[^\w\s]", " ", message.casefold()).strip()
+    words = set(text.split())
+    vague = {"something", "anything", "nice", "good", "tasty", "surprise", "me", "please", "a", "some",
+             "suggest", "recommend", "food", "meal", "dishes", "what", "should", "i", "eat", "for",
+             "lunch", "dinner"}
+    return bool(words & {"something", "anything", "surprise"} or text == "what should i eat") and words <= vague
+
+
 def local_followup_plan(message, memory, cart=None):
     """Read-only, unambiguous follow-ups; writes still require MCP and a review."""
     text = " ".join(message.casefold().split())
+    # A standalone budget revision is discovery, even without "show food".
+    # Keep writes in the reviewed MCP path and let restrict() enforce the cap.
+    if (memory.get("filters") and nvidia.price_cap(message) and
+            re.search(r"\b(?:budget|max(?:imum)?|limit|cap|under|below|within)\b", text)
+            and not nvidia.MUTATION_WORDS.search(message)
+            and not re.search(r"\b(?:add|put|order|checkout|preview|cart|track|cancel|reorder|replace|remove)\b",
+                              message, re.I)):
+        return nvidia.Plan(intent="search_restaurants", hinglish=nvidia.is_hinglish(message))
     menu = re.fullmatch(r"(?:show|open) (?:the )?menu (?:for|at|of) "
                         r"(?:option ([1-9]|1[0-2])|(?:the )?(first|second|third) (option|restaurant))", text)
     if menu:
@@ -163,7 +183,8 @@ def local_search_plan(message, memory, *, strict=False):
 
 
 def followup_removal(message, memory):
-    clauses = [clause for clause in re.split(r"[.!?;,\n]+", message) if clause.strip()]
+    clauses = [part for clause in re.split(r"[.!?;,\n]+", message)
+               for part in re.split(r"\b(?:and|aur)\b", clause, flags=re.I) if part.strip()]
     if re.search(r"\bcart\b", message, re.I):
         return None
     targets = []
@@ -194,13 +215,17 @@ def followup_removal(message, memory):
         filters.pop(key, None)
     plan = nvidia.Plan(intent="search_restaurants",
                        hinglish=bool(nvidia.is_hinglish(message) or memory.get("hinglish", False)))
-    return ("search", plan, search_filters(filters))
+    return ("search", plan, search_filters(filters), set(removals))
 
 
-def restrict(plan, memory, message):
+def restrict(plan, memory, message, removed=frozenset()):
     filters = memory.setdefault("filters", {})
     rules = nvidia.message_constraints(message)
+    for key in removed:
+        rules.pop(key, None)
     args = plan.model_dump(include=set(Search.model_fields), exclude_unset=True, exclude_none=True)
+    if args.get("dish_name"):
+        args["dish_name"] = nvidia.normalize_dish_name(args["dish_name"])
     if args.get("dish_name") and nvidia.generic_dish_name(args["dish_name"]):
         args.pop("dish_name")
     # Never relax diet or allergen exclusions through chat. Profile policy is enforced by MCP.
@@ -291,7 +316,7 @@ class Turn:
         self.tools, self.emit = tools, emit
         self.memory, self.history = memory, history
         self.pending = None
-        self.hi = memory.get("hinglish", False)
+        self.hi = memory.get("_profile_language") == "hi-IN" or memory.get("hinglish", False)
 
     def say(self, english, hindi):
         return hindi if self.hi else english
@@ -339,11 +364,16 @@ class Turn:
         en_filters, hi_filters = describe_filters(args)
         relaxed = {key: value for key, value in args.items() if key not in SOFT_FILTER_LABELS}
         relaxed["offset"] = 0
+        relaxed["limit"] = 20
         removed = [key for key in SOFT_FILTER_LABELS if key in args and args[key] not in (None, 0)]
         alt_total = None
+        names = []
         if source == "search" and removed:
             alternative = await self.tools.call("search_restaurants", **relaxed)
             alt_total = alternative["total"]
+            names = [dish["name"] for store in alternative["restaurants"]
+                     for dish in store["matching_dishes"] if dish["eligible"] and dish["within_budget"] is not False]
+        suggested, nearby = grounded_suggestions(args.get("dish_name") or args.get("restaurant_name") or "", names)
         relaxed_en = ", ".join(SOFT_FILTER_LABELS[key][0] for key in removed)
         relaxed_hi = ", ".join(SOFT_FILTER_LABELS[key][1] for key in removed)
         if self.hi:
@@ -352,6 +382,8 @@ class Turn:
             if alt_total:
                 text += (f" Optional {relaxed_hi} hata kar baaki restrictions ke saath {alt_total} eligible "
                          "catalogue option(s) milte hain. Kya broader search chalauun?")
+                if suggested or nearby:
+                    text += " Listed alternatives, requested dish nahi: " + ", ".join((suggested + nearby)[:3]) + "."
             elif source == "search" and removed:
                 text += " Optional filters hata kar bhi eligible option nahi mila."
             else:
@@ -362,6 +394,8 @@ class Turn:
         if alt_total:
             text += (f" Without the optional {relaxed_en}, {alt_total} eligible catalogue option(s) exist under the "
                      "remaining restrictions. Should I run that broader search?")
+            if suggested or nearby:
+                text += " Listed alternatives, not the requested dish: " + ", ".join((suggested + nearby)[:3]) + "."
         elif source == "search" and removed:
             text += " Even without the optional filters, no eligible option exists under the remaining restrictions."
         else:
@@ -410,7 +444,8 @@ class Turn:
                 if swapping and (item["dish_id"] == old["dish_id"] or
                                  (plan.milder and item["spice_level"] >= old["spice_level"])):
                     continue
-                if item["eligible"] and item["within_budget"] is not False:
+                if (item["eligible"] and item["within_budget"] is not False and
+                        (args.get("max_price_paise") is None or item["price_paise"] <= args["max_price_paise"])):
                     cards.append({**item, "restaurant_id": store["id"], "restaurant": store["name"],
                                   "applied_filters": args})
         if args.get("sort") == "price" or plan.cheaper:
@@ -502,6 +537,8 @@ class Turn:
 
     async def respond(self, message):
         self.current_message = message
+        self.hi = self.memory["hinglish"] = (
+            self.memory.get("_profile_language") == "hi-IN" or nvidia.is_hinglish(message))
         cart = await self.tools.call("view_cart")
         self.emit("planning")
         if message.casefold().strip() in ("reset preferences", "preferences reset karo"):
@@ -510,14 +547,19 @@ class Turn:
             return self.say("Chat preferences reset. Your saved profile and basket rules still apply.",
                             "Chat preferences reset. Profile aur cart ke rules ab bhi lagu hain.")
         cards = self.memory.get("cards", [])
+        if not re.search(r"\w", message, re.UNICODE):
+            self.emit("planned", intent="clarify", source="input", option_count=len(cards), has_selection=False)
+            return self.say("Please name a dish, cuisine or food preference.",
+                            "Kripya dish, cuisine ya khane ki pasand batayein.")
+        if vague_initial_request(message, self.memory):
+            self.emit("planned", intent="clarify", source="ambiguity", option_count=0, has_selection=False)
+            return self.say("What kind of food or cuisine would you like?", "Kis tarah ka khana ya cuisine chahiye?")
         plan = numbered_add(message, cards)
         route = "ordinal" if plan else "provider"
         filters = None
         if plan is None:
             change = followup_removal(message, self.memory)
             if change and change[0] == "refuse":
-                self.hi = self.memory["hinglish"] = bool(
-                    nvidia.is_hinglish(message) or self.memory.get("hinglish", False))
                 self.emit("planned", intent="clarify", source="followup", option_count=len(cards),
                           has_selection=False)
                 return self.say(
@@ -528,6 +570,7 @@ class Turn:
             if change:
                 route = "followup"
                 plan, filters = change[1], change[2]
+                removed = change[3]
         if plan is None:
             local = local_followup_plan(message, self.memory, cart)
             if local is not None:
@@ -555,9 +598,13 @@ class Turn:
                     plan, route = local, "local"
         self.emit("planned", intent=plan.intent, source=route, option_count=len(cards),
                   has_selection=bool(plan.choice or plan.dish_id))
-        self.hi = self.memory["hinglish"] = bool(plan.hinglish or nvidia.is_hinglish(message))
+        # The current user message (or an explicit saved language) controls the reply.
+        # A planner's stale language flag must not carry Hinglish into an English turn.
+        self.hi = self.memory["hinglish"] = (
+            self.memory.get("_profile_language") == "hi-IN" or nvidia.is_hinglish(message))
         name = plan.intent
         if route == "followup":
+            filters = restrict(plan, self.memory, message, removed)
             if cart["budget_paise"] and filters.get("max_price_paise"):
                 cap = min(cart["budget_paise"], filters["max_price_paise"])
                 self.memory["filters"]["max_price_paise"] = filters["max_price_paise"] = cap

@@ -10,6 +10,7 @@ import threading
 import time
 import unittest
 from unittest.mock import patch
+from uuid import uuid4
 
 import jwt
 from pydantic import SecretStr
@@ -75,6 +76,8 @@ class ProtocolChecks(fixtures.ApiFixture):
         self.assertFalse(self.call("view_cart", actor=other)["items"])
         self.call("add_to_cart", {"dish_id": catalogue.OTHER["id"]}, error="CART_REPLACEMENT_REQUIRED")
         self.call("place_order", {"confirmed": True}, error="INVALID_INPUT")
+        self.call("place_order", {"confirmation_id": str(uuid4()), "confirmed": True},
+                  error="INVALID_CONFIRMATION")
         preview = self.call("preview_order")
         approval = {"confirmation_id": preview["confirmation_id"], "confirmed": True}
         self.call("place_order", {"confirmation_id": preview["confirmation_id"]}, error="INVALID_INPUT")

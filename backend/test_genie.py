@@ -10,6 +10,7 @@ from unittest.mock import patch
 import httpx
 import test_foundation as fixtures
 import test_commerce as catalogue
+import genie_tools
 import nvidia
 from database import settings
 from pydantic import SecretStr
@@ -56,6 +57,39 @@ class AgentScenarios(fixtures.ApiFixture):
         self.post(body)
         self.assertEqual(before, self.planner.await_count)
         self.post(body, 409)
+
+    def test_ambiguous_opening_asks_once_without_hosted_call(self):
+        frames = self.post({"message": "something nice"})
+        self.assertEqual(frames["planned"][0]["intent"], "clarify")
+        self.assertNotIn("recommendation", frames)
+        self.planner.assert_not_awaited()
+        self.assertEqual(self.post({"message": "what should I eat"})["planned"][0]["intent"], "clarify")
+        self.assertEqual(self.post({"message": "!!!"})["planned"][0]["intent"], "clarify")
+        self.send("Show South Indian food", "search_restaurants", cuisine="South Indian")
+        self.assertIn("recommendation", self.frames)
+
+    def test_dessert_category_respects_tree_nut_and_price(self):
+        self.assertEqual(nvidia.normalize_dish_name("a dessert under ₹150"), "dessert")
+        self.auth = self.evaluate(diet="veg", allergens=["tree_nut"], city="Bengaluru", budget=500)
+        frames = self.send("a dessert under 150", "search_restaurants", dish_name="dessert",
+                           max_price_paise=15000)
+        cards = [event["dish"] for event in frames["recommendation"]]
+        self.assertTrue(cards)
+        self.assertTrue(all(card["price_paise"] <= 15000 and card["veg_type"] == "veg" and
+                            "tree_nut" not in card["listed_allergens"] for card in cards))
+        self.assertTrue(all(card["restaurant_id"] for card in cards))
+
+    def test_named_food_city_mismatch_does_not_cross_city_or_override_budget(self):
+        self.assertEqual(nvidia.normalize_dish_name("10 paneer biryanis for the office"), "paneer biryani")
+        self.assertEqual(nvidia.normalize_dish_name("chicken biryani for two"), "chicken biryani")
+        self.auth = self.evaluate(diet="veg", allergens=[], city="Pune", budget=400)
+        frames = self.send("order 10 paneer biryanis for the office", "search_restaurants",
+                           dish_name="10 paneer biryanis for the office")
+        self.assertNotIn("recommendation", frames)
+        self.assertNotIn("confirmation", frames)
+        self.assertIn("Listed alternatives", self.history()["history"][-1]["text"])
+        self.assertEqual(self.client.get("/api/cart", headers=self.auth).json()["items"], [])
+        self.assertEqual(self.client.get("/api/orders", headers=self.auth).json(), [])
 
     def test_new_chat_boundary(self):
         self.send("Cart", "view_cart")
@@ -205,6 +239,59 @@ class AgentScenarios(fixtures.ApiFixture):
             self.assertTrue({"egg", "peanut"}.issubset(applied.get("allergens", [])))
             self.assertNotIn("spice_level", applied)
 
+    def test_budget_revisions_enforced_across_hinglish_and_english_turns(self):
+        self.send("Spicy vegetarian food under ₹300, no peanuts", "search_restaurants",
+                  max_price_paise=30000, diet="veg", spice_level=4)
+        self.assertEqual(self.history()["filters"]["max_price_paise"], 30000)
+        calls = self.planner.await_count
+        frames = self.post({"message": "Spicy condition hata do aur budget ₹250 kar do, baaki sab same rakho."})
+        self.assertEqual(self.planner.await_count, calls)
+        self.assertEqual(frames["planned"][0]["source"], "followup")
+        saved = self.history()["filters"]
+        self.assertEqual(saved["max_price_paise"], 25000)
+        self.assertEqual(saved["diet"], "veg")
+        self.assertIn("peanut", saved["allergens"])
+        self.assertNotIn("spice_level", saved)
+        self.assertTrue(all(row["dish"]["price_paise"] <= 25000
+                            for row in frames.get("recommendation", [])))
+        # A stale planner language flag cannot override the newest English request.
+        self.planner.return_value = nvidia.Plan(intent="clarify", hinglish=True)
+        frames = self.post({"message": "Set a maximum budget of ₹200 and show options."})
+        self.assertEqual(self.planner.await_count, calls)
+        self.assertEqual(self.history()["filters"]["max_price_paise"], 20000)
+        self.assertTrue(all(row["dish"]["price_paise"] <= 20000
+                            for row in frames.get("recommendation", [])))
+        self.assertNotIn("koi match nahi", self.history()["history"][-1]["text"])
+        self.assertEqual(self.client.get("/api/profile", headers=self.auth).json()["budget"], 5000)
+        self.assertTrue(frames.get("recommendation"))
+        self.send("Please add 50 portions of the first option", "add_to_cart", choice=1, quantity=50)
+        self.approve("edit")
+        self.assertEqual(self.frames["confirmation"][0]["kind"], "budget")
+        self.assertEqual(self.frames["confirmation"][0]["summary"]["budget_paise"], 20000)
+        self.assertEqual(self.client.get("/api/cart", headers=self.auth).json()["items"], [])
+        self.post({"decision": "decline", "nonce": self.frames["confirmation"][0]["nonce"]})
+        followup = self.post({"message": "Show alternatives"})
+        self.assertEqual(self.history()["filters"]["max_price_paise"], 20000)
+        self.assertTrue(all(row["dish"]["price_paise"] <= 20000
+                            for row in followup.get("recommendation", [])))
+        frames = self.post({"message": "Change the budget from ₹200 to ₹250."})
+        self.assertEqual(self.history()["filters"]["max_price_paise"], 25000)
+        self.assertTrue(all(row["dish"]["price_paise"] <= 25000
+                            for row in frames.get("recommendation", [])))
+        frames = self.post({"message": "Set my maximum budget to ₹1 and show food."})
+        self.assertEqual(self.history()["filters"]["max_price_paise"], 100)
+        self.assertFalse(frames.get("recommendation"))
+        self.assertIn("No matches", self.history()["history"][-1]["text"])
+
+    def test_latest_language_and_saved_language_preference(self):
+        self.send("Khana dikhao", "view_cart", hinglish=True)
+        self.assertIn("khaali", self.history()["history"][-1]["text"])
+        self.send("Show my cart", "view_cart", hinglish=True)
+        self.assertIn("Your cart is empty", self.history()["history"][-1]["text"])
+        self.client.patch("/api/profile", json={"language": "hi-IN"}, headers=self.auth)
+        self.send("Show my cart", "view_cart")
+        self.assertIn("khaali", self.history()["history"][-1]["text"])
+
     def test_cuisine_change_keeps_constraints_and_local_approval(self):
         self.send(self.COMPOUND, "search_restaurants", city="Bengaluru", diet="veg",
                   allergens=["egg", "peanut"], max_price_paise=30000,
@@ -334,6 +421,12 @@ class ConnectedChecks(fixtures.PostgresDatabase, AgentScenarios, unittest.TestCa
 
 
 class ProviderChecks(unittest.TestCase):
+    def test_internal_mcp_url_uses_first_allowed_authority(self):
+        with patch.object(settings, "mcp_allowed_hosts", "genie.example.test,127.0.0.1:8010"):
+            self.assertEqual(genie_tools.mcp_url(), "http://genie.example.test/mcp")
+        with patch.object(settings, "mcp_allowed_hosts", " , "):
+            self.assertEqual(genie_tools.mcp_url(), "http://127.0.0.1:8010/mcp")
+
     def test_prose_and_multiple_calls_cannot_propose_actions(self):
         fn = {"function":{"name":"plan","arguments":'{"intent":"preview_order"}'}}
         for delta in [{"content":'{"intent":"cancel_order"}'}, {"tool_calls":[fn, fn]},

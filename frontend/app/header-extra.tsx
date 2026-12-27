@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -23,6 +23,8 @@ export function HeaderExtras() {
   const [ready, setReady] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const notificationsId = useId();
+  const profileId = useId();
   const reload = useRef(() => {});
   reload.current = () => { orders.refresh(); reminder.refresh(); squads.refresh(); };
   useEffect(() => {
@@ -83,9 +85,9 @@ export function HeaderExtras() {
     !squads.value && !squads.error;
   const error = orders.error || reminder.error || squads.error;
   const content = menu === "notifications" ? <>
-    <div className="row between"><h2>Notifications</h2><button className="round" onClick={close} aria-label="Close notifications"><X /></button></div>
-    <div className="row between"><small>{unread} unread</small>
-      <button className="link" disabled={!unread} onClick={() => mark(unique.map(item => item.id))}>Mark all read</button></div>
+    <div className="row between"><h2>Notifications</h2><button type="button" className="round" onClick={close} aria-label="Close notifications"><X /></button></div>
+    <div className="row between"><small aria-live="polite">{unread} unread</small>
+      <button type="button" className="link" disabled={!unread} onClick={() => mark(unique.map(item => item.id))}>Mark all read</button></div>
     {error ? <Problem retry={() => reload.current()}>{error}</Problem> :
       loading ? <Busy text="Checking updates…" /> :
       !unique.length ? <div className="header-empty"><BellOff /><b>You’re all caught up</b><p>Order and Squad updates will appear here.</p></div> :
@@ -94,10 +96,10 @@ export function HeaderExtras() {
         <Link href={item.href} onClick={() => { mark([item.id]); close(); }}>
           <b>{item.title}</b><span>{item.detail}</span><small><Clock3 /> {new Date(item.at).toLocaleString("en-IN")}</small>
         </Link>
-        {!read.includes(item.id) && <button aria-label={"Mark " + item.title + " read"} className="round" onClick={() => mark([item.id])}><Check /></button>}
+        {!read.includes(item.id) && <button type="button" aria-label={"Mark " + item.title + " read"} className="round" onClick={() => mark([item.id])}><Check /></button>}
       </div>)}</div>}
   </> : <>
-    <div className="row between"><h2>My account</h2><button className="round" onClick={close} aria-label="Close profile menu"><X /></button></div>
+    <div className="row between"><h2>My account</h2><button type="button" className="round" onClick={close} aria-label="Close profile menu"><X /></button></div>
     <div className="profile-menu-person"><span className="avatar">{profile.full_name?.slice(0, 1).toUpperCase() || "TG"}</span>
       <span><b>{profile.full_name || "Twiggy customer"}</b><small>{email}</small>
         <small>{profile.city || "Choose city"} · {profile.diet || "Set diet"} · ₹{profile.budget || 0} Budget Lock</small></span></div>
@@ -109,31 +111,33 @@ export function HeaderExtras() {
       ["/settings/assistants", "Connected assistants", <Sparkles key="f" />],
     ].map(([href, title, icon]) => <Link className="profile-menu-link" href={href as string} onClick={close} key={href as string}>
       {icon}<span>{title}</span></Link>)}
-    <button className="profile-menu-link" onClick={() => { close(); window.dispatchEvent(new Event("twiggy:open-location")); }}>
+    <button type="button" className="profile-menu-link" onClick={() => { close(); window.dispatchEvent(new Event("twiggy:open-location")); }}>
       <MapPin /><span>Saved addresses</span></button>
-    <button className="profile-menu-link danger" onClick={() => {close(); signout();}}>Sign out</button>
+    <button type="button" className="profile-menu-link danger" onClick={() => {close(); signout();}}>Sign out</button>
   </>;
   return <>
-    <button className={"icon header-action " + (menu === "notifications" ? "active" : "")}
+    <button type="button" className={"icon header-action " + (menu === "notifications" ? "active" : "")}
       aria-label={"Notifications" + (unread ? ", " + unread + " unread" : "")}
-      aria-expanded={menu === "notifications"} aria-haspopup="dialog"
+      aria-expanded={menu === "notifications"} aria-haspopup="dialog" aria-controls={notificationsId}
       onClick={event => open("notifications", event.currentTarget)}>
-      <Bell /><span className="tip" role="tooltip">Notifications</span>{unread > 0 && <sup>{unread > 9 ? "9+" : unread}</sup>}
+      <Bell /><span className="tip" role="tooltip">Notifications</span>{unread > 0 && <sup aria-hidden="true">{unread > 9 ? "9+" : unread}</sup>}
     </button>
-    <button className={"avatar header-action " + (menu === "profile" || path.startsWith("/profile") ? "active" : "")}
-      aria-label="Profile menu" aria-haspopup="dialog" aria-expanded={menu === "profile"}
+    <button type="button" className={"avatar header-action " + (menu === "profile" || path.startsWith("/profile") ? "active" : "")}
+      aria-label="Profile menu" aria-haspopup="dialog" aria-expanded={menu === "profile"} aria-controls={profileId}
       onClick={event => open("profile", event.currentTarget)}>
       {profile.full_name?.slice(0, 1).toUpperCase() || "TG"}<span className="tip" role="tooltip">Profile</span>
     </button>
     {menu && createPortal(<div className="header-menu-shade" onMouseDown={event => {if(event.target === event.currentTarget)close();}}>
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true"
+      <div ref={panel} id={menu === "notifications" ? notificationsId : profileId} tabIndex={-1} role="dialog" aria-modal="true"
         aria-label={menu === "notifications" ? "Notifications" : "Profile menu"} className="header-menu-panel card stack"
         onKeyDown={event => {
           if(event.key !== "Tab")return;
           const buttons = [...(panel.current?.querySelectorAll<HTMLElement>("a,button:not(:disabled)") || [])];
-          if(!buttons.length)return;
-          if(event.shiftKey && document.activeElement === buttons[0]){event.preventDefault();buttons.at(-1)?.focus();}
-          else if(!event.shiftKey && document.activeElement === buttons.at(-1)){event.preventDefault();buttons[0].focus();}
+          if(!buttons.length){event.preventDefault();return;}
+          const active = document.activeElement;
+          const inside = !!active && !!panel.current?.contains(active);
+          if(event.shiftKey && (active === buttons[0] || active === panel.current || !inside)){event.preventDefault();buttons.at(-1)?.focus();}
+          else if(!event.shiftKey && (active === buttons.at(-1) || !inside)){event.preventDefault();buttons[0].focus();}
         }}>{content}</div>
     </div>, document.body)}
   </>;

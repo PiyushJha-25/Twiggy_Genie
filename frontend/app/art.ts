@@ -16,6 +16,7 @@ export type RestaurantArt = {
 };
 
 export const ILLUSTRATIVE_SHORT = "Illustrative";
+export const ILLUSTRATIVE_COMPACT = "AI art";
 export const ILLUSTRATIVE_NOTE =
   "Illustrative AI artwork — not actual restaurant or menu photography.";
 export const DISH_FALLBACK = "/art/fallbacks/dish.svg";

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import { X } from "lucide-react";
 import { api, Cart, Profile, Failure, message, money } from "./client";
 import { Art, DishImage, Back, Busy, IllustrativeNote, Mutation, Nav, Pick, Problem, Quantity, Safety, Scope, Sheet, useApp, count } from "./ui";
 import { Welcome, Explore, Menu, Swap } from "./discover";
@@ -31,7 +32,8 @@ export default function Site() {
     [note, notice] = useState("");
   const [saving, lock] = useState(false),
     [selected, select] = useState<{ dish: Pick; old?: string }>(),
-    [review, ask] = useState<Review>();
+    [review, ask] = useState<Review>(),
+    [dismissedCart, dismissCart] = useState("");
   const active = useRef(false),
     generation = useRef(0);
   const refresh = useCallback(async () => {
@@ -189,7 +191,7 @@ export default function Site() {
   }
   function mutate(change: Mutation) {
     if (active.current) return;
-    if (change.method === "DELETE" || change.path.endsWith("/reorder")) {
+    if (change.method === "DELETE" || (change.path.endsWith("/reorder") && !change.confirmed)) {
       ask({
         change,
         kind: "remove",
@@ -208,13 +210,21 @@ export default function Site() {
   if (loading) return <Busy text="Opening your kitchen…" />;
   if (!state || failure)
     return (
-      <main className="narrow">
+      <main id="main-content" tabIndex={-1} className="narrow">
         <Problem retry={() => location.reload()}>{failure || "Sign in to continue."}</Problem>
         <Back href="/login" title="Sign in" />
       </main>
     );
   const { profile, cart } = state;
   const [, route, id, step] = path.split("/");
+  const cartKey =
+    cart.items
+      .map((item) => `${item.dish_id}:${item.quantity}:${item.price_paise}:${item.subtotal_paise}`)
+      .join("|") + `:${cart.version}`;
+  const showCartBar =
+    cart.items.length > 0 &&
+    (route === "home" || route === "search" || route === "restaurants") &&
+    dismissedCart !== cartKey;
   const choose = (dish: Pick, old?: string) => select({ dish, old });
   const incomplete = !profile.city ? "location" : !profile.diet ? "diet" : !profile.budget ? "safety" : "";
   const account = route === "settings" || route === "profile";
@@ -224,7 +234,7 @@ export default function Site() {
     ) : account ? (
       <Account assistant={route === "settings"} />
     ) : incomplete ? (
-      <main className="narrow card stack">
+      <main id="main-content" tabIndex={-1} className="narrow card stack">
         <Art id={14} cls="mascot" />
         <h1>Finish setting up</h1>
         <p>Save your location, diet and spending limit first.</p>
@@ -257,7 +267,7 @@ export default function Site() {
         <Orders />
       )
     ) : (
-      <main className="narrow">
+      <main id="main-content" tabIndex={-1} className="narrow">
         <h1>Page unavailable</h1>
         <Back />
       </main>
@@ -275,15 +285,24 @@ export default function Site() {
           Finish setup
         </Link>
       )}
-      {cart.items.length > 0 && (route === "home" || route === "search" || route === "restaurants")
-        ? <div className="cart-bar-content">{screen}</div> : screen}
-      {cart.items.length > 0 && (route === "home" || route === "search" || route === "restaurants") && (
+      {showCartBar ? <div className="cart-bar-content">{screen}</div> : screen}
+      {showCartBar && (
         <div className="cart-bar" role="complementary" aria-label="Current cart">
           <div className="wrap row between">
             <span><b>{count(cart)} {count(cart) === 1 ? "item" : "items"} · {money(cart.total_paise)}</b>
               <small>{cart.remaining_paise == null ? "Budget Lock off" : cart.remaining_paise >= 0
                 ? money(cart.remaining_paise) + " left in Budget Lock" : money(-cart.remaining_paise) + " over Budget Lock"}</small></span>
-            <Link className="btn lime" href="/cart">View Cart</Link>
+            <div className="cart-bar-actions">
+              <Link className="btn lime" href="/cart">View Cart</Link>
+              <button
+                type="button"
+                className="cart-bar-close"
+                aria-label="Dismiss cart bar"
+                onClick={() => dismissCart(cartKey)}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -328,7 +347,7 @@ export default function Site() {
           {review.kind === "remove" && <p>{review.reason}</p>}
           {review.fields.alternatives?.map((x) => (
             <button className="soft" key={x.dish_id} onClick={() => alternative(x)}>
-              {x.name || "Try " + x.quantity + " portions"} · Review alternatives
+              {x.name || "Try " + x.quantity + (x.quantity === 1 ? " portion" : " portions")} · Review alternatives
             </button>
           ))}
           {review.kind !== "blocked" && (
@@ -377,8 +396,20 @@ function DishSheet({ dish: d, old, close }: { dish: Pick; old?: string; close: (
         </p>
         {cart.remaining_paise != null && (
           <p>
-            Current budget balance {money(cart.remaining_paise)}. This selection costs{" "}
-            {money(d.price_paise * quantity)}.
+            {cart.budget_paise != null && (
+              <>
+                {money(d.price_paise)} for this dish alone is{" "}
+                {d.price_paise <= cart.budget_paise ? "within" : "above"} your{" "}
+                {money(cart.budget_paise)} Budget Lock.{" "}
+              </>
+            )}
+            {cart.remaining_paise >= 0
+              ? `Your cart has ${money(cart.remaining_paise)} remaining; adding ${quantity} (${money(
+                  d.price_paise * quantity,
+                )}) is checked against that balance and may need approval.`
+              : `Your cart is ${money(-cart.remaining_paise)} over your Budget Lock; adding ${quantity} (${money(
+                  d.price_paise * quantity,
+                )}) needs separate approval.`}
           </p>
         )}
       </div>

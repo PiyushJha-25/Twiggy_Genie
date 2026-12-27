@@ -8,7 +8,8 @@ from fastapi.responses import JSONResponse
 from identity import DB, Principal
 from .contracts import (
     Add, CartView, Change, Challenge, CommerceError, DishId, Edit, Event, ExploreResults, ExploreSearch,
-    Menu, MenuView, OrderView, Place, Preview, Replace, RestaurantId, RestaurantInfo, Restrictions,
+    Menu, MenuView, OrderView, Place, Preview, ReorderPreview, Replace, RestaurantId, RestaurantInfo,
+    Restrictions, Status,
 )
 from .orders import Commerce
 
@@ -85,13 +86,19 @@ def place_order(api: Service, body: Place = Body(default_factory=Place)) -> Orde
 
 @router.get("/orders")
 def orders(api: Service, scope: Literal["all", "current", "past"] = "all",
+           status: Status | None = None,
            limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)) -> list[OrderView]:
-    return api.order_history(scope, limit, offset)
+    return api.order_history(scope, limit, offset, status)
 
 
 @router.get("/orders/{order_id}")
 def track_order(api: Service, order_id: UUID) -> OrderView:
     return api.track_order(order_id)
+
+
+@router.get("/orders/{order_id}/reorder-preview")
+def reorder_preview(api: Service, order_id: UUID) -> ReorderPreview:
+    return api.preview_reorder(order_id)
 
 
 @router.get("/orders/{order_id}/history")

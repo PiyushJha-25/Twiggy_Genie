@@ -1,5 +1,7 @@
 """Catalogue projections and safety policy. Descriptions never enter these decisions."""
+from difflib import get_close_matches
 from math import asin, ceil, cos, radians, sin, sqrt
+import re
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import aliased, selectinload
@@ -16,6 +18,27 @@ CENTRES = {
     "Chennai": (13.0827, 80.2707), "Pune": (18.5204, 73.8567),
 }
 DIET_PRIORITY = ("jain", "veg", "eggetarian", "nonveg")
+
+
+def clean_query(value):
+    return " ".join(value.split()) if value else None
+
+
+def grounded_suggestions(query, labels):
+    """Suggest existing catalogue labels only; never turn a suggestion into a cart edit."""
+    words = re.findall(r"[\w]+", (clean_query(query) or "").casefold())
+    if not words or not any(len(word) >= 3 and word.isalpha() for word in words):
+        return [], []
+    available = sorted(set(labels), key=str.casefold)
+    vocabulary = sorted({word for label in available for word in re.findall(r"[\w]+", label.casefold())})
+    corrected = [word if word in vocabulary else next(iter(get_close_matches(word, vocabulary, n=1, cutoff=.78)), word)
+                 for word in words]
+    phrase = " ".join(corrected)
+    suggestions = [label for label in available if phrase in label.casefold() and query.casefold() not in label.casefold()][:3]
+    shared = [word for word in corrected if len(word) >= 4 and word in vocabulary]
+    alternatives = [label for label in available if label not in suggestions and
+                    any(word in label.casefold() for word in shared)][:3]
+    return suggestions, alternatives
 
 
 def stricter(*diets):
@@ -120,10 +143,10 @@ class Catalogue:
             for column, term in [(Restaurant.cuisine, filters.cuisine),
                                  (Restaurant.name, filters.restaurant_name)]:
                 if term:
-                    q = q.where(column.icontains(term, autoescape=True))
+                    q = q.where(column.icontains(clean_query(term), autoescape=True))
         if filters.dish_name:
-            q = q.where(Dish.name.icontains(filters.dish_name, autoescape=True))
-        unified = getattr(filters, "q", None)
+            q = q.where(Dish.name.icontains(clean_query(filters.dish_name), autoescape=True))
+        unified = clean_query(getattr(filters, "q", None))
         if unified:
             q = q.where(or_(
                 Restaurant.name.icontains(unified, autoescape=True),
@@ -209,11 +232,11 @@ class Catalogue:
         )
         for column, term in [(Restaurant.cuisine, filters.cuisine), (Restaurant.name, filters.restaurant_name)]:
             if term:
-                q = q.where(column.icontains(term, autoescape=True))
+                q = q.where(column.icontains(clean_query(term), autoescape=True))
         if filters.dish_name:
-            q = q.where(Dish.name.icontains(filters.dish_name, autoescape=True))
+            q = q.where(Dish.name.icontains(clean_query(filters.dish_name), autoescape=True))
         if getattr(filters, "q", None):
-            unified = filters.q
+            unified = clean_query(filters.q)
             q = q.where(or_(
                 Restaurant.name.icontains(unified, autoescape=True),
                 Restaurant.cuisine.icontains(unified, autoescape=True),
@@ -232,7 +255,19 @@ class Catalogue:
     def explore_restaurants(self, filters: ExploreSearch) -> ExploreResults:
         base = self.search_restaurants(filters)
         hidden = base.total or self.catalogue_match_count(filters)
-        return ExploreResults(**base.model_dump(), matched_restaurants=hidden)
+        suggestions, alternatives = [], []
+        term = filters.q or filters.dish_name or filters.restaurant_name
+        if not base.total and term:
+            broad = filters.model_copy(update={"q": None, "dish_name": None, "restaurant_name": None,
+                                             "offset": 0, "limit": 100})
+            candidates = self.search_restaurants(broad)
+            labels = [dish.name for store in candidates.restaurants for dish in store.matching_dishes
+                      if dish.eligible and dish.within_budget is not False]
+            labels += [store.name for store in candidates.restaurants if any(
+                dish.eligible and dish.within_budget is not False for dish in store.matching_dishes)]
+            suggestions, alternatives = grounded_suggestions(term, labels)
+        return ExploreResults(**base.model_dump(), matched_restaurants=hidden,
+                              suggestions=suggestions, alternatives=alternatives)
 
     def get_menu(self, restaurant_id: str, filters: Menu) -> MenuView:
         store = self.restaurant_details(restaurant_id)

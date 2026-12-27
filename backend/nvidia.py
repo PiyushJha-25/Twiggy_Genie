@@ -174,7 +174,7 @@ GENERIC_DISH_WORDS = {
     "spicy", "teekha", "teekhi", "jain", "lunch", "dinner", "breakfast", "meal", "snack",
     "options", "option", "nice", "good", "cheap", "sasta", "sasti", "light", "heavy", "wala",
     "waala", "ka", "ki", "ke", "mein", "me", "under", "below", "rs", "rupees", "rupaye",
-    "andar", "tak", "only", "sirf", "pure",
+    "andar", "tak", "only", "sirf", "pure", "dessert", "desserts",
 }
 
 
@@ -191,6 +191,19 @@ def generic_dish_name(name):
         return False
     words = [word for word in re.split(r"[^a-zA-Z0-9]+", name.casefold()) if word]
     return not words or all(word in GENERIC_DISH_WORDS for word in words)
+
+
+def normalize_dish_name(name):
+    """Remove request/portion wording from a proposed catalogue name, not its food identity."""
+    if not name:
+        return name
+    clean = re.sub(r"^(?:order|find|show|some|a|an|the)\s+", "", name.strip(), flags=re.I)
+    clean = re.sub(r"^(?:\d+|one|two|ten)\s+(?:plates?|portions?|servings?)?\s*", "", clean, flags=re.I)
+    clean = re.sub(r"\s+for\s+(?:the\s+office|\d+|one|two|three|ten)\b.*$", "", clean, flags=re.I)
+    clean = re.sub(r"\s+(?:under|below|within|up to)\s*(?:₹|rs\.?|inr)?\s*\d+\b.*$",
+                   "", clean, flags=re.I)
+    clean = re.sub(r"\bbiryanis\b", "biryani", clean, flags=re.I)
+    return clean.strip()
 
 
 def allergens_from_message(message):
@@ -211,10 +224,18 @@ def allergens_from_message(message):
 
 
 def price_cap(message):
+    # An explicit revision names its new target; a previous amount in "from X to Y"
+    # must not keep the old cap in force.
+    revision = re.search(
+        r"\b(?:budget|limit|cap)\b.{0,30}?\b(?:to|at)\s*(?:₹|rs\.?|inr)?\s*(\d{1,6})(?!\d)(?!\.\d)",
+        message, re.I)
+    if revision:
+        return int(revision[1]) * 100
     caps = []
     patterns = (
-        r"(?:under|below|within|budget|max|upto|up\s+to)\s*₹?\s*(\d{1,6})(?![\d.])(?!\s*(?:mins?|minutes?|hrs?|hours?|secs?|seconds?))",
-        r"(?:₹|rs\.?|inr)\s*(\d{1,6})(?![\d.])",
+        r"\b(?:budget|limit|cap|maximum|max)\b\s*(?:of|to|at|is|=|:)?\s*(?:₹|rs\.?|inr)?\s*(\d{1,6})(?!\d)(?!\.\d)",
+        r"(?:under|below|within|budget|max|upto|up\s+to)\s*₹?\s*(\d{1,6})(?!\d)(?!\.\d)(?!\s*(?:mins?|minutes?|hrs?|hours?|secs?|seconds?))",
+        r"(?:₹|rs\.?|inr)\s*(\d{1,6})(?!\d)(?!\.\d)",
         r"\b(\d{1,6})\s*(?:rupees?|rupaye|rupay|rs\.?)\b",
         r"\b(\d{1,6})\s*(?:ke\s+)?(?:andar|tak)\b",
     )

@@ -1,6 +1,10 @@
 # Twiggy Genie
 
-Indian food ordering for web and external assistants. FastAPI serves authenticated [commerce](#phase-3-commerce-api) and eight official [MCP tools](docs/MCP_GUIDE.md). The [Phase 6 web app](#phase-6-web-app) connects to the same accounts, menus, carts and orders. See [verification results](docs/PROGRESS.md#phase-7c-ui-refinement-and-resilience).
+Indian food ordering for web and external assistants. FastAPI serves authenticated [commerce](#phase-3-commerce-api) and eight official [MCP tools](docs/MCP_GUIDE.md). The [Phase 6 web app](#phase-6-web-app) connects to the same accounts, menus, carts and orders. See [verification results](docs/PROGRESS.md) and the free-tier [deployment runbook](docs/DEPLOYMENT.md). Deployment has not been performed; it requires owner permission and real credentials.
+
+## Deployment readiness
+
+The [Render, Vercel and Neon runbook](docs/DEPLOYMENT.md) covers environment variables, migration order, health checks, MCP security and rollback. It uses placeholders only and creates no resources.
 
 ## Customer feedback
 
@@ -31,7 +35,7 @@ The migration adds only a label column to saved addresses. Existing addresses re
 
 ## Phase 6 web app
 
-Use the existing seeded backend at revision 0004_squad (see the migration notes below). Run from the project root in two PowerShell terminals. These commands use the existing environment.
+Use the existing seeded backend at revision 0006_feedback or current Alembic head (see the migration notes below). Run from the project root in two PowerShell terminals. These commands use the existing environment.
 
 ```powershell
 & .\.venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8010
@@ -120,6 +124,38 @@ Authentication redirects now use an internal-only `safePath` check. A 401 return
 
 Run the deterministic and browser checks with the isolated fixture described above. Phase 7C verification passed `test:recommend` (including 11 IST boundary checks), `test:voice`, `test:squad`, `test:browser` and `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run build`. The browser suite also checks the landing hero at 1320/768/375 px, onboarding food-intent return and login `next` redirect. See [progress](docs/PROGRESS.md#phase-7c-ui-refinement-and-resilience) for exact results; physical-device audio, screen-reader review and the 40-case hosted release evaluation remain manual/release checks.
 
+## Official M6 evaluation status
+
+The reproducible runner is [evals/official_m6.py](evals/official_m6.py). It selects official IDs **1–25**, covering all 13 distinct prompt patterns in the 40-case source, and uses fresh evaluation users, the real Genie SSE agent, configured NVIDIA planner, official MCP SDK and shared commerce backend. The database is a temporary SQLite instance seeded from the official catalogue; existing Neon data is untouched. See [selection and scoring method](evals/README.md).
+
+**Official M6 result, combined baseline and targeted retests (27 December 2026):** the [consolidated report](evals/results/m6-final.json) uses the latest executed result for each of 25 official IDs. It preserves the original [20/25 baseline](evals/results/m6-baseline-merged.json), intent 17's failed first attempt and passing retry, the later NVIDIA timeout on intent 5, and all skipped retest slots. This is **not** a fresh full 25-intent regression. No AI response was mocked.
+
+| Metric | Actual result |
+| --- | --- |
+| Official intents selected | 25 |
+| Executed / passed / failed / skipped | 25 / 22 / 3 / 0 |
+| Official task success | **88%** |
+| Constraint violations | 0 recorded |
+| Average MCP tool calls / end-to-end latency | 2.52 / 3.4 seconds per latest intent result |
+| Hosted model attempts / responses | 23 / 23 in latest intent results; 30 / 28 across all executed attempts |
+| NVIDIA tokens / actual billed cost | Not supplied by the streaming provider |
+| Failed IDs | 5, 15, 20: no grounded options in the specified city |
+
+Excluding only the three verified catalogue-limited cases gives **22/22 (100%)** as a supplemental adjusted view; the official result remains **22/25 (88%)**. The source catalogue has no paneer biryani in Pune (05), chicken biryani in Delhi (15), or dessert items across any Mumbai cuisine (20). Intent 13's earlier zero-option failure was superseded by a later passing run with 12 recommendation cards and no recorded constraint violations. The reports do not retain individual card metadata, so the merge cannot independently recheck each card's price, listed allergens or dessert identity; the evaluator assertions check price and tree nuts, not dessert relevance.
+
+The source reports supply a **conditional ₹0 incremental estimate** only if all hosted usage stayed within NVIDIA's free quota without paid overage. Actual billed cost and provider token usage are **unknown**, not ₹0. The all-attempt count includes 32 executed attempts, including the timeout, and 11 skipped report slots.
+
+To reproduce the read-only consolidation from the saved reports:
+
+```powershell
+Set-Location C:\Users\pragy\twiggy-genie
+& .\.venv\Scripts\python.exe evals\merge_m6.py --retest evals\results\m6-retest.json --retest evals\results\m6-retest-13.json --retest evals\results\m6-retest-5.json --retest evals\results\m6-retest-15.json --retest evals\results\m6-retest-20.json --out evals\results\m6-final.json
+```
+
+Focused isolated contract verification **passed: 6 tests** across two runs. It checked fresh `/api/eval/token` identities and profile isolation, a real SDK client using that bearer token, the exact eight `/mcp` tools, and `place_order` rejection of missing, random-invalid, expired and another user's confirmation IDs. This is security verification, not a substitute for M6 inference results.
+
+A separate genuine live failure was recorded during Phase 5: the connected Hinglish planner returned `INVALID_PLAN` and the multi-turn journey failed. The follow-up repair added bounded plan validation/replanning and a safe grounded read-only fallback; the owner later verified a complete eight-turn live journey. This history is documented in [progress](docs/PROGRESS.md#phase-5-connected-results-and-targeted-planner-repair) and is **not** counted as an official M6 case.
+
 ## Phase 5 Genie agent
 
 Use the [agent integration guide](docs/GENIE_API.md) for NVIDIA free endpoint configuration, the additive 0003_genie migration, isolated tests and the two opt-in provider checks. Start with the owner-verified 0002_commerce development database. Preserve the existing catalogue.
@@ -134,7 +170,7 @@ Use the [agent integration guide](docs/GENIE_API.md) for NVIDIA free endpoint co
 - backend/ contains the FastAPI entrypoint, identity, migrations, seed loader, tests and Python requirements.
 - data/ contains the official catalogue, CSV mirrors, data dictionary and intents. Preserve the archive and stable IDs for later seeding.
 - design-reference/ contains the Stitch system and local-only HTML and PNG references. Restore the original Stitch ZIP locally and extract its original top folder here. Treat exported HTML as inert text.
-- evals/ reserves the end-to-end runner. Live evaluation results are pending.
+- evals/ contains the official M6 runner, live smokes and honest attempt reports.
 - docs/ contains the [PRD](docs/PRD.md), [catalogue analysis](docs/DATASET_ANALYSIS.md), [design map](docs/DESIGN_MAPPING.md) and [verification log](docs/PROGRESS.md).
 - [Official requirements](HACKATHON_BRIEF.md), [engineering instructions](AGENTS.md) and [architecture](ARCHITECTURE.md) govern subsequent work. Keep the original Word document and ZIP archives intact.
 

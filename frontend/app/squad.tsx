@@ -165,7 +165,7 @@ export function SquadList() {
   }
 
   return (
-    <main className="wrap stack squadpage">
+    <main id="main-content" tabIndex={-1} className="wrap stack squadpage">
       <div className="row between">
         <div className="stack">
           <span className="eyebrow">Genie Squad</span>
@@ -369,7 +369,7 @@ export function SquadJoin() {
     }
   }
   return (
-    <main className="narrow stack">
+    <main id="main-content" tabIndex={-1} className="narrow stack">
       <Back href="/squad" title="Genie Squad" />
       <section className="card stack">
         <span className="eyebrow">Private invitation</span>
@@ -778,7 +778,7 @@ export function SquadRoom({ id }: { id: string }) {
 
   if (error && !view)
     return (
-      <main className="narrow stack">
+      <main id="main-content" tabIndex={-1} className="narrow stack">
         <Back href="/squad" title="All squads" />
         <Problem retry={refresh}>{error}</Problem>
       </main>
@@ -801,7 +801,7 @@ export function SquadRoom({ id }: { id: string }) {
             : "";
 
   return (
-    <main className="wrap stack squadpage">
+    <main id="main-content" tabIndex={-1} className="wrap stack squadpage">
       <div className="row between">
         <div className="stack">
           <Back href="/squad" title="All squads" />

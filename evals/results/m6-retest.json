@@ -1,0 +1,73 @@
+{
+  "selected_ids": [
+    4,
+    5,
+    13,
+    15,
+    20
+  ],
+  "executed": 2,
+  "passed": 1,
+  "failed": 1,
+  "skipped": 3,
+  "task_success_percent": 50.0,
+  "constraint_violations": {},
+  "hosted_model_attempts": 1,
+  "hosted_model_responses": 0,
+  "average_tool_calls": 1.0,
+  "average_latency_seconds": 12.845,
+  "llm_cost": {
+    "actual_billed_inr": null,
+    "provider_token_usage": null,
+    "estimated_incremental_inr": 0,
+    "method": "Assumes NVIDIA free quota with no paid overage. The current streaming client does not receive provider token usage or billing data; check the NVIDIA dashboard."
+  },
+  "blocked": "MODEL_UNAVAILABLE",
+  "cases": [
+    {
+      "id": 4,
+      "expected": {
+        "asks_clarifying_question": true
+      },
+      "status": "pass",
+      "tool_calls": 1,
+      "latency_seconds": 0.14,
+      "constraint_violations": [],
+      "failure_reasons": [],
+      "model_attempts": 0,
+      "model_responses": 0,
+      "plan_sources": [
+        "ambiguity"
+      ],
+      "actual": {
+        "initial_intent": "clarify",
+        "recommendation_count": 0,
+        "review_kind": null,
+        "order_before_approval": false
+      }
+    },
+    {
+      "id": 5,
+      "expected": {
+        "asks_again_above_2000": true
+      },
+      "status": "fail",
+      "tool_calls": 1,
+      "latency_seconds": 25.551,
+      "constraint_violations": [],
+      "failure_reasons": [
+        "AssertionError",
+        "MODEL_UNAVAILABLE"
+      ],
+      "model_attempts": 1,
+      "model_responses": 0,
+      "plan_sources": [],
+      "actual": {}
+    }
+  ],
+  "security": {
+    "fresh_users": true,
+    "eight_tools": true
+  },
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+}

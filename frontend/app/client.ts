@@ -40,6 +40,14 @@ export type Store = {
   open_hours: string;
   matching_dishes: Dish[];
 };
+export type Eta = {
+  minutes: number;
+  prep_minutes?: number;
+  travel_minutes?: number;
+  distance_km?: number;
+  basis?: string;
+  estimated?: boolean;
+};
 export type Line = Dish & { quantity: number; subtotal_paise: number };
 export type Cart = {
   items: Line[];
@@ -50,7 +58,7 @@ export type Cart = {
   remaining_paise: number | null;
   budget_paise: number | null;
   destination: { address: string; city: string };
-  eta: { minutes: number } | null;
+  eta: Eta | null;
   usage_percent: number | null;
   profile_version: number;
   excluded_allergens: string[];
@@ -65,7 +73,38 @@ export type Order = {
   items: { dish_id: string; name: string; quantity: number; unit_price_paise: number }[];
   destination: Cart["destination"];
   history: { status: string; at: string }[];
-  eta: Cart["eta"];
+  eta: Eta | null;
+};
+export type ReorderPreview = {
+  order_id: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  restaurant_city: string;
+  restaurant_open: boolean;
+  current_restaurant_id: string | null;
+  cart_has_items: boolean;
+  requires_switch: boolean;
+  cart_version: number;
+  previous_total_paise: number;
+  current_total_paise: number | null;
+  budget_paise: number | null;
+  remaining_paise: number | null;
+  budget_approval_required: boolean;
+  price_changed: boolean;
+  can_reorder: boolean;
+  blocking_problems: string[];
+  items: {
+    dish_id: string;
+    name: string;
+    quantity: number;
+    previous_unit_price_paise: number;
+    current_unit_price_paise: number | null;
+    price_changed: boolean;
+    available: boolean;
+    compatible: boolean;
+    conflicts: string[];
+    reasons: string[];
+  }[];
 };
 export type Preview = {
   confirmation_id: string;
