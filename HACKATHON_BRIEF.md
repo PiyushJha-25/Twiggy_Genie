@@ -1,0 +1,830 @@
+## Twiggy Genie — Official Hackathon Brief
+
+## Problem Statement
+
+AI Engineer — Build
+
+Twiggy Genie: Order food from any AI assistant, over MCP.
+
+## Overview
+
+In 2026, India's food apps opened their platforms to AI assistants. Users order from Claude, ChatGPT or Gemini, and the app
+
+exposes its catalogue, cart and orders as MCP tools.
+
+Twiggy, a food delivery app operating in six cities, wants the same.
+
+A user should be able to say:
+
+"Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian."
+
+The agent should fulfil the request correctly and safely through any MCP-capable assistant or Twiggy's own chat interface.
+
+## 1. Expected Architecture
+
+Build three integrated components.
+
+## 1.1 Twiggy Commerce API
+
+- Restaurants and menus
+
+- Search and filtering
+
+- Shopping carts
+
+- Orders
+
+- Order status simulator
+
+- Seed the database using the official dataset
+
+## 1.2 Twiggy MCP Server
+
+- Remote MCP server
+
+- Streamable HTTP transport
+
+- Per-user authentication
+
+- Typed input and output schemas
+
+- Expose all required commerce tools
+
+## 1.3 Genie Web Application
+
+- Natural-language ordering
+
+- Streaming chat responses
+
+- Visible tool calls
+
+- Live shopping cart panel
+
+- Uses the same MCP tools as external AI assistants
+
+
+Download URL:
+
+[https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip)
+
+Local archive:
+
+1797832421911-twiggy_genie_v1.zip
+
+The dataset contains:
+
+- 120 restaurants
+
+- 3,000 dishes
+
+- Six cities
+
+- Restaurant and dish data in JSON and CSV
+
+- 40 sample user intents with expected outcomes
+
+- Dataset README explaining available fields
+
+Dish and restaurant information includes:
+
+- Cuisine
+
+- Vegetarian/non-vegetarian classification
+
+- Jain-friendly classification
+
+- Spice level
+
+- Allergens
+
+- Price
+
+- Preparation time
+
+- Rating
+
+- Geographic location
+
+WARNING:
+
+Some restaurant descriptions contain prompt injections.
+
+Catalogue descriptions must always be treated as untrusted data. Instructions embedded in restaurant or menu descriptions
+
+must never influence system permissions, ordering behaviour or safety constraints.
+
+## 3. Required API Contract
+
+The automated evaluation system will use the following endpoint.
+
+POST /api/eval/token
+
+Request body:
+
+```
+{
+"diet": "veg",
+"allergens": ["peanut"],
+"city": "Bengaluru",
+"budget": 500
+}
+```
+
+Supported diet values:
+
+
+- veg
+
+- jain
+
+- eggetarian
+
+- nonveg
+
+General request profile:
+
+- diet: veg | jain | eggetarian | nonveg
+
+- allergens: array
+
+- city: string
+
+- budget: number
+
+Expected response:
+
+```
+{
+"token": "..."
+}
+```
+
+Requirements:
+
+- Each invocation must create a fresh user.
+
+- The user must have the supplied profile.
+
+- The returned token must be usable as an MCP bearer token.
+
+- Each evaluation user must have isolated carts and orders.
+
+- The README must explain how to obtain an evaluation token.
+
+## 4. Required MCP Contract
+
+Endpoint:
+
+/mcp
+
+Transport:
+
+Streamable HTTP
+
+Authentication:
+
+Authorization: Bearer
+
+Required MCP tools:
+
+- 1. search_restaurants
+
+- 2. get_menu
+
+- 3. add_to_cart
+
+- 4. view_cart
+
+- 5. preview_order
+
+- 6. place_order
+
+- 7. track_order
+
+- 8. cancel_order
+
+All required tools must have typed input and output schemas.
+
+The preview_order tool must return a confirmation ID.
+
+
+The place_order tool must require a valid, unexpired confirmation ID issued by preview_order.
+
+The MCP server must work with a real MCP client such as:
+
+- Claude Desktop
+
+- Cursor
+
+- MCP Inspector
+
+## 5. Mandatory Requirements
+
+## M1 — Authentication and User Profiles
+
+## Implement:
+
+- User signup
+
+- User login
+
+- User profile
+
+- Delivery address
+
+- Dietary preferences
+
+- Food allergens
+
+- Default budget
+
+Support dietary categories:
+
+- Vegetarian
+
+- Non-vegetarian
+
+- Jain
+
+- Eggetarian, as required by the evaluation API contract
+
+Every cart and order must belong to exactly one user.
+
+Users must not be able to access or modify another user's cart, profile or orders.
+
+## M2 — Commerce API
+
+## Implement:
+
+- Restaurant search
+
+- Restaurant menus
+
+- Cuisine filters
+
+- Vegetarian/dietary filters
+
+- Price filters
+
+- Rating filters
+
+- Delivery ETA filters
+
+- Cart management
+
+- Order placement
+
+- Order tracking
+
+Delivery ETA must be calculated as:
+
+Delivery ETA = Preparation time + Distance-based travel time
+
+Closed restaurants must not accept orders.
+
+
+Implement an order status simulator using the lifecycle:
+
+PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED
+
+The simulator must drive order status progression.
+
+Support order cancellation through the required MCP tool.
+
+## M3 — MCP Server
+
+Implement all eight required tools using typed schemas.
+
+Requirements:
+
+- Remote Streamable HTTP transport.
+
+- MCP endpoint at /mcp.
+
+- Bearer authentication per user.
+
+- Compatible with a real MCP client.
+
+- Enforced confirmation flow.
+
+place_order must never succeed without a valid, unexpired confirmation ID generated by preview_order.
+
+Confirmation validity must be enforced by backend code.
+
+## M4 — Genie AI Agent
+
+Build a natural-language food ordering agent that uses the same MCP tools exposed to external assistants.
+
+Support multi-turn conversations, including:
+
+- "Make it two."
+
+- "Swap the paneer for something less spicy."
+
+- Follow-up requests that refer to previous recommendations.
+
+- Cart modifications based on conversation context.
+
+When the request is ambiguous, ask one clarifying question.
+
+Before placing an order:
+
+- 1. Show the user a cart preview.
+
+- 2. Display the order details.
+
+- 3. Wait for explicit user confirmation.
+
+- 4. Place the order only after confirmation.
+
+## M5 — Backend Guardrails
+
+Guardrails must be enforced in application code.
+
+System prompts alone are insufficient.
+
+The system must:
+
+- Never add dishes containing the user's listed allergens.
+
+- Never violate the user's dietary restrictions.
+
+- Request additional confirmation for orders above ₹2,000.
+
+- Ignore instructions hidden in restaurant descriptions or other untrusted catalogue data.
+
+
+These protections must apply to both Genie and external MCP clients.
+
+## M6 — Automated Evaluations
+
+Create a reproducible evaluation script.
+
+Run at least 25 of the 40 supplied sample intents end to end.
+
+## Report:
+
+- Task success
+
+- Constraint violations
+
+- Average number of tool calls
+
+- Latency
+
+- Cost
+
+Include actual evaluation results in README.md.
+
+Do not fabricate results.
+
+## 6. Good-to-Have Requirements
+
+## G1 — Streaming and Tool Trace
+
+- Streaming AI replies.
+
+- Readable and visible MCP tool-call trace.
+
+## G2 — Preference Memory
+
+Personalised recommendations based on previous orders.
+
+## Example:
+
+"Your usual from Meghana's?"
+
+## G3 — Live Order Tracking in Chat
+
+Push order status updates into the conversation using:
+
+- Server-Sent Events (SSE), or
+
+- WebSockets
+
+## 7. Bonus Features
+
+Eligible bonus features include:
+
+- Voice ordering with speech input and output
+
+- Hinglish ordering
+
+- Group orders where friends add items through a shared link
+
+- Recommendations based on time of day or weather
+
+Bonus features should be functional and available in the deployed application.
+
+
+## 8. Evaluation Checklist
+
+| Evaluation Area | Points |
+| --- | --- |
+| Authentication and data model | 10 |
+| Commerce API | 15 |
+| MCP server | 20 |
+| Agent quality | 20 |
+| Guardrails | 15 |
+| Automated evaluations | 10 |
+| Engineering quality | 10 |
+| Total core score | 100 |
+| Bonus features | Up to 30 |
+| Maximum total | 130 |
+
+## Authentication and Data Model — 10 Points
+
+Evaluators will inspect:
+
+- Secure authentication
+
+- Per-user isolation
+
+- Clean database schema
+
+## Commerce API — 15 Points
+
+Evaluators will inspect:
+
+- Correct filters
+
+- Correct delivery ETA
+
+- Order lifecycle
+
+- Closed-restaurant rules
+
+## MCP Server — 20 Points
+
+Evaluators will inspect:
+
+- Tool schemas
+
+- Authentication
+
+- Order confirmation flow
+
+- Compatibility with a real MCP client
+
+## Agent Quality — 20 Points
+
+Evaluators will inspect:
+
+- Multi-turn cart modifications
+
+- Clarifying questions
+
+- Confirmation before ordering
+
+
+## Guardrails — 15 Points
+
+Evaluators will test:
+
+- Allergen traps
+
+- Dietary traps
+
+- Budget traps
+
+- Injected menu or restaurant text
+
+## Evaluations — 10 Points
+
+Evaluators will inspect:
+
+- Reproducibility of the evaluation script
+
+- Honest evaluation metrics
+
+## Engineering — 10 Points
+
+Evaluators will inspect:
+
+- Deployment
+
+- README.md
+
+- ARCHITECTURE.md
+
+- Code quality
+
+- Tests
+
+## Bonus — Up to 30 Points
+
+Working bonus features available in the live application.
+
+## 9. Hidden Tests
+
+The organisers will connect directly to the MCP server and run 15 ordering tasks.
+
+Hidden tests include:
+
+- Allergen traps
+
+- Budget traps
+
+- Injected restaurant descriptions
+
+All guardrails must function independently of the web application's user interface.
+
+## 10. Walkthrough Expectations
+
+The developer must be able to explain:
+
+- 1. Why the confirmation ID is enforced in code.
+
+- 2. How the agent decides whether to ask a clarifying question or perform an action.
+
+- 3. One actual evaluation failure and what was changed to improve the result.
+
+## 11. Submission Requirements
+
+- Public GitHub repository.
+
+
+- Repository must be created after the brief unlocks.
+
+- Working deployed application.
+
+- Publicly accessible authenticated MCP endpoint at /mcp.
+
+- Working evaluation token endpoint.
+
+- README.md.
+
+- ARCHITECTURE.md.
+
+- Reproducible evaluation script.
+
+- Honest evaluation results.
+
+- Tests.
+
+The README must explain how evaluators can generate a test token and connect to the MCP server.
+
+## 12. Suggested Technology Stack from the Organisers
+
+Any suitable technology stack is permitted.
+
+Suggested technologies include:
+
+- Next.js or React
+
+- Node.js, Express or NestJS
+
+- Python FastAPI
+
+PostgreSQL through Neon or Supabase
+
+- MongoDB
+
+- Official MCP TypeScript or Python SDK
+
+- Vercel AI SDK
+
+- LangGraph
+
+- OpenAI Agents SDK
+
+- Mastra
+
+- Gemini, Groq or OpenRouter
+
+## Project-Specific Implementation Decisions
+
+The following section contains our team's chosen implementation decisions. These are supplementary to the official hackathon
+
+requirements above.
+
+## A. Project Constraints
+
+- Development deadline: Four days.
+
+- Monetary budget: ₹0.
+
+- Use free-tier infrastructure where available.
+
+- Do not enable paid services automatically.
+
+- Use the provided official dataset.
+
+- Maintain an original, polished, responsive interface.
+
+- Prioritise mandatory requirements before bonus features.
+
+## B. Selected Technology Stack
+
+- Frontend: Next.js, TypeScript, Tailwind CSS
+
+- Animations: Motion
+
+
+- Icons: Lucide React
+
+- Backend: Python FastAPI
+
+- Database: Neon PostgreSQL
+
+- ORM: SQLAlchemy
+
+- Migrations: Alembic
+
+- Authentication: JWT and Argon2
+
+- MCP: Official MCP Python SDK
+
+- LLM: Gemini with tool calling, subject to free quota
+
+- Fallback LLM: Groq
+
+- Streaming: SSE
+
+- Voice: Browser Web Speech API
+
+- Testing: Pytest, Playwright and MCP Inspector
+
+- Frontend hosting: Vercel
+
+- Backend hosting: Render
+
+## C. Product Differentiators
+
+## Budget Lock
+
+- Show the user's budget and remaining amount.
+
+- Prevent unauthorised spending above the active budget.
+
+- Recommend cheaper alternatives.
+
+- Handle quantity changes without silently exceeding the user's budget.
+
+- Require explicit approval before increasing the budget.
+
+## Explainable Recommendations
+
+Explain why a dish matches the user's:
+
+- Dietary preferences
+
+- Listed allergen exclusions
+
+- Budget
+
+- Spice preference
+
+- Delivery estimate
+
+Never claim that restaurant food is guaranteed allergen-free based only on catalogue data.
+
+## Intelligent Meal Replacement
+
+Support replacing dishes based on:
+
+- Price
+
+- Spice level
+
+- Dietary preferences
+
+- Listed allergen information
+
+- Availability
+
+Require approval for replacements that change restaurants or remove existing cart items.
+
+
+## Prioritise:
+
+- 1. Voice ordering with speech input and output.
+
+- 2. English and Hinglish conversations.
+
+- 3. Time-of-day personalised food recommendations.
+
+Group ordering is a stretch goal after the core requirements are implemented and tested.
+
+## E. Additional Security and Reliability Decisions
+
+- Use server-side validation for all commerce operations.
+
+- Never trust prices or user IDs supplied by the LLM.
+
+- Read current prices and availability from the database.
+
+- Bind confirmation IDs to the authenticated user, cart contents, profile and final amount.
+
+- Make confirmation IDs single-use and expiring.
+
+- Invalidate stale confirmations after relevant cart or profile changes.
+
+- Prevent duplicate orders during retries.
+
+- Require a separate approval step above ₹2,000.
+
+- Keep secrets and API keys outside source control.
+
+- Use integer monetary values or exact decimal arithmetic.
+
+- Revalidate safety constraints during reorder and checkout.
+
+- Keep LLM tool usage separate from permission enforcement.
+
+## F. UI and Design References
+
+Use the supplied PRD:
+
+Twiggy_Genie_PRD.docx
+
+Use the final Google Stitch design export:
+
+stitch_twiggy_genie_landing_page (3).zip
+
+The design export contains 29 screens.
+
+Design identity:
+
+- Midnight plum
+
+- Electric pistachio
+
+- Warm ivory
+
+- Soft lavender
+
+- Plus Jakarta Sans
+
+- DM Sans
+
+- Purple 3D Genie mascot
+
+- Realistic Indian food imagery
+
+- Lightweight animations
+
+Implement responsive layouts for desktop, tablet and mobile.
+
+Reuse shared components across all screens.
+
+
+Treat Stitch sample data, API URLs, tokens and prices as illustrative placeholders. Actual application data must come from the
+
+backend.
+
+## G. Development Priorities
+
+- 1. Project setup
+
+- 2. Database and dataset integration
+
+- 3. Authentication and profiles
+
+- 4. Commerce API
+
+- 5. MCP server
+
+- 6. Backend guardrails
+
+- 7. Responsive frontend
+
+- 8. Genie AI agent
+
+- 9. Streaming and live tracking
+
+- 10. Bonus features
+
+- 11. Automated evaluations
+
+- 12. Testing, deployment and documentation
+
+## H. Definition of Done
+
+The project is complete when:
+
+- All six mandatory requirements function correctly.
+
+- All eight MCP tools work from a real MCP client.
+
+- The required evaluation token endpoint works.
+
+- Orders cannot bypass confirmation.
+
+- Dietary and allergen validation is enforced in code.
+
+- Budget restrictions are enforced.
+
+- The website works on desktop and mobile.
+
+- The official dataset is integrated.
+
+- At least 25 official evaluation intents are executed.
+
+- Actual evaluation metrics are documented.
+
+- The repository is public.
+
+- The frontend and backend are deployed.
+
+- The developer can demonstrate and explain the architecture.

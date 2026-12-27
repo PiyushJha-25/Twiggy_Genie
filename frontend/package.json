@@ -1,0 +1,40 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint app tailwind.config.ts --ext .ts,.tsx --max-warnings=0",
+    "test:recommend": "node tests/recommend.cjs",
+    "test:voice": "node tests/voice.cjs",
+    "test:squad": "node tests/squad.cjs",
+    "test:search": "node tests/search-navigation.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "test:art": "node tests/art.cjs",
+    "test:cart": "node tests/cart-preview.cjs",
+    "test:location": "node tests/location.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "lucide-react": "0.561.0",
+    "next": "^15.5.31",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.16.5",
+    "@types/react": "19.1.13",
+    "autoprefixer": "10.4.22",
+    "eslint": "8.57.1",
+    "eslint-config-next": "15.5.4",
+    "postcss": "8.5.26",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.9.3",
+    "playwright-core": "1.66.0"
+  },
+  "overrides": {
+    "postcss": "$postcss"
+  }
+}

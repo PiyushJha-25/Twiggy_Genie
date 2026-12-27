@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Illustrative food artwork unavailable">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf4e8"/>
+      <stop offset="1" stop-color="#eee1f5"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <circle cx="600" cy="450" r="250" fill="#fffaf2" stroke="#3d2254" stroke-width="18"/>
+  <circle cx="600" cy="450" r="172" fill="none" stroke="#cbb7dc" stroke-width="14"/>
+  <path d="M510 610 V300 M540 300 V385 Q540 420 510 420 M570 300 V385 Q570 420 540 420" fill="none" stroke="#3d2254" stroke-width="18" stroke-linecap="round"/>
+  <path d="M690 610 V340 Q720 300 735 340 V455 H690 M690 610 V455" fill="none" stroke="#3d2254" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M820 210 L840 255 L885 275 L840 295 L820 340 L800 295 L755 275 L800 255 Z" fill="#b5d86b" stroke="#3d2254" stroke-width="12" stroke-linejoin="round"/>
+</svg>

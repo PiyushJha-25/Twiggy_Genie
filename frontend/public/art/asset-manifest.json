@@ -1,0 +1,743 @@
+{
+  "origin": "AI-generated illustrative food photography; not actual restaurant/menu photos.",
+  "note": "Exported from contact sheets, cropped and upscaled to specified dimensions. Images are illustrative; do not infer allergens, dietary compatibility, portion size or ingredients from images.",
+  "files": [
+    {
+      "path": "dishes/aloo-paratha.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 141096,
+      "sha256": "4b13a472db13f821a88ea6a810565d5e7c0ad0e7f908832cd50a793db59bc615"
+    },
+    {
+      "path": "dishes/bhel-puri.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 142186,
+      "sha256": "4d7de9d839ccd217c803db701f3a76fa630f30d73ddcec5d4d44932a26736814"
+    },
+    {
+      "path": "dishes/butter-chicken.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 119534,
+      "sha256": "f74f18e3417910ac73d5a092a555071b906bb045dc75a91b02d0c81bcd79d5e3"
+    },
+    {
+      "path": "dishes/chettinad-chicken.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        439,
+        440
+      ],
+      "bytes": 133904,
+      "sha256": "fd1a66b744acf90171659608dec177c85016a6a0a5b2633352ba2867523ecd8c"
+    },
+    {
+      "path": "dishes/chicken-kathi-roll.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        440
+      ],
+      "bytes": 121900,
+      "sha256": "01d382933ccbcc24c17f7dd33a811674c3a2ce6a5648214760f4f5a5cfca76fd"
+    },
+    {
+      "path": "dishes/chilli-paneer.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        440
+      ],
+      "bytes": 140916,
+      "sha256": "0eaa90c79bf5da73a51060b14ecf4ba8c5e836195fe7e378f0ab12d1c62d916e"
+    },
+    {
+      "path": "dishes/chocolate-brownie.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 121698,
+      "sha256": "b2c5f16784264818870d16db213c49449d5762c2e404986acee2b7ec788a280c"
+    },
+    {
+      "path": "dishes/chole-bhature.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        440
+      ],
+      "bytes": 132766,
+      "sha256": "b492dacefa065a9f0c43b7fbcf6a778da4c2a4bf1620c0cc7a1785090d502e7b"
+    },
+    {
+      "path": "dishes/crab-masala.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 185932,
+      "sha256": "306357f53edeee8aa1fda9a9037b0b83ffa96bfa5684d3209c38bbbe5de074aa"
+    },
+    {
+      "path": "dishes/dabeli.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 134734,
+      "sha256": "ae4ba0fe907ab581125a066a4a561448064538a796e31047125bba70efb50377"
+    },
+    {
+      "path": "dishes/dal-makhani.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 112362,
+      "sha256": "7518928289f6eec1c640be431b4a345b29a2b0710c39ab5bfa076f6ea25611e9"
+    },
+    {
+      "path": "dishes/egg-biryani.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        439
+      ],
+      "bytes": 154486,
+      "sha256": "148b3823005b9f5b2dbe708258daf3057002e33412f8ad1a69b9b72e344ac75f"
+    },
+    {
+      "path": "dishes/egg-fried-rice.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 117994,
+      "sha256": "39d92308b3b5aab1a3b0a5a0dcb31af732c2f2493644cf0f2598985396e6fa05"
+    },
+    {
+      "path": "dishes/fish-fry.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 166204,
+      "sha256": "7a6eb83dbde24353a4bbe7b0c9d200f7b3a8a0a625ac52b80ef9e171006ce035"
+    },
+    {
+      "path": "dishes/fruit-custard.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 85714,
+      "sha256": "9f60550ea4caf807c47c08d58799c45821cf984c7382f8ed2be0475c0f4878c8"
+    },
+    {
+      "path": "dishes/grilled-chicken-bowl.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 149042,
+      "sha256": "c5453ca1684dd36b43631f190a7cc6ecde9dddd8e4ecdba6aae5c6d66d8b68f8"
+    },
+    {
+      "path": "dishes/gulab-jamun.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        439
+      ],
+      "bytes": 111596,
+      "sha256": "064fb460bfe336b43cf488a5e7fdb4f4065f39d1b381ae411fe2505f2cd0591d"
+    },
+    {
+      "path": "dishes/hyderabadi-chicken-biryani.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        440
+      ],
+      "bytes": 152644,
+      "sha256": "28fa02b868ad47a15f70762ae992a409e57815a1a8d8f3e625878ac50301a454"
+    },
+    {
+      "path": "dishes/idli-sambar.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        440,
+        440
+      ],
+      "bytes": 85508,
+      "sha256": "d2c36c2363dffdc3463fd0ecd5a4fa42e865f4113757f735a5f77282eaaff0ab"
+    },
+    {
+      "path": "dishes/jeera-rice.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 114194,
+      "sha256": "cfea3c813f31f4eda76e283d9a9a1133363f9b3617c31f1404a21ba1eb9cd200"
+    },
+    {
+      "path": "dishes/kung-pao-chicken.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 138744,
+      "sha256": "adae74536b9410475c7d2542f8b070027c1121f88b655b77c45e7cc200f872a6"
+    },
+    {
+      "path": "dishes/lemon-rice.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        439,
+        439
+      ],
+      "bytes": 114644,
+      "sha256": "dc3f4b95124a11c12df58d659924cfe3374aba8ad84b0427b7edb8abf12e8b8f"
+    },
+    {
+      "path": "dishes/masala-dosa.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        439,
+        439
+      ],
+      "bytes": 115848,
+      "sha256": "cd4a55abf1018ddd7a2e275caf7102fd30c6d8b03a8e0d8e51c6924dc85e5329"
+    },
+    {
+      "path": "dishes/medu-vada.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        440,
+        439
+      ],
+      "bytes": 101318,
+      "sha256": "b40dcd037a679aec8a9969375b7aa8f0360a9d73c5b881a9a11b01343732a6e0"
+    },
+    {
+      "path": "dishes/millet-khichdi.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        439
+      ],
+      "bytes": 136372,
+      "sha256": "89d0385ed8b8e694e91e0151e8c4c773bfac316fa96f6b7740ee4733e002ce39"
+    },
+    {
+      "path": "dishes/mutton-biryani.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 141014,
+      "sha256": "2d0b748d43e31051120b17d246bc082b7a72c2fdb16ce319cc6903c0e9283a31"
+    },
+    {
+      "path": "dishes/mysore-masala-dosa.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        440,
+        440
+      ],
+      "bytes": 107564,
+      "sha256": "404bb7ad9df564eb9f6de78f5c9ee58bc6ef09753f55743165d8b11702ff725b"
+    },
+    {
+      "path": "dishes/paneer-biryani.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 145702,
+      "sha256": "f171da4fe6b9419bb86d6f8e7463871ea864920859a819e24dc55d9cac903feb"
+    },
+    {
+      "path": "dishes/paneer-butter-masala.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 139250,
+      "sha256": "255c07afbd4dace85c860f15fea3356e5e4892d06a85d8a1836d6c30e644b8ae"
+    },
+    {
+      "path": "dishes/paneer-tikka-salad.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 138066,
+      "sha256": "bf4e8eb1e467eb8e08655b344a50d6fe432dae76d6f5d1f0bf75708ed4e4fb74"
+    },
+    {
+      "path": "dishes/pani-puri.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        439
+      ],
+      "bytes": 114038,
+      "sha256": "d13f2f6dd8bad6f2d8977e0ea60fd138890c8c534ab54965d48c6d39b2fc4d84"
+    },
+    {
+      "path": "dishes/pav-bhaji.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 144536,
+      "sha256": "9e4ed8fdd53973f896b49914ff603c755a503555027d152983b9367bc570323a"
+    },
+    {
+      "path": "dishes/peanut-chikki.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 139134,
+      "sha256": "5196e8b85bbb599aa7d7d38258bebac1dea9f607eedf22d80aabfb090d3261e9"
+    },
+    {
+      "path": "dishes/prawn-curry.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        439
+      ],
+      "bytes": 136240,
+      "sha256": "9b2dd3b0e4b431ce866c32f8e2be7131a42c1f2bac9ef8d5d4c085b52d7a04b3"
+    },
+    {
+      "path": "dishes/quinoa-salad.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 135172,
+      "sha256": "837ade90c4000a4d8069b2b2eb4deab6457886d83cc554b00f8a81839ba2f3f3"
+    },
+    {
+      "path": "dishes/rasmalai.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        440
+      ],
+      "bytes": 98052,
+      "sha256": "90a8b44b3d27d32c2a3de2319ea7ea388e738d61fd103acaa9bf460e8b46610f"
+    },
+    {
+      "path": "dishes/rava-upma.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        439,
+        440
+      ],
+      "bytes": 109730,
+      "sha256": "47afeaa3ed0fcf5028350df3b52294d7f335c37f1d496b19923cbad2b370551d"
+    },
+    {
+      "path": "dishes/rogan-josh.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        439
+      ],
+      "bytes": 143306,
+      "sha256": "e8eef82de9dcfc09503e0f4d0847d075c5d258cd55cd11ecde6cd6892b5848be"
+    },
+    {
+      "path": "dishes/sprouts-chaat.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        440
+      ],
+      "bytes": 136242,
+      "sha256": "990a085b1055fea58c0acb84126f1222ba7eb3227db6150b12e5579468cb4a2b"
+    },
+    {
+      "path": "dishes/vada-pav.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 120734,
+      "sha256": "07d2d13f8fc5f4b56832ba502c6d3b994b41df6080a40e0595c7c1c0c3f0f61f"
+    },
+    {
+      "path": "dishes/veg-dum-biryani.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        587,
+        439
+      ],
+      "bytes": 137442,
+      "sha256": "522c31f02b9ee8b0a433b06fc5669394f032133a148bf2b5ab599e3003b3a58e"
+    },
+    {
+      "path": "dishes/veg-manchurian.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        440,
+        439
+      ],
+      "bytes": 107268,
+      "sha256": "2c2c217a72fb03d5be4b131d1c27fc99380c6b394d222e65816a9dfbe7728992"
+    },
+    {
+      "path": "dishes/veg-thali-coastal.webp",
+      "width": 1200,
+      "height": 900,
+      "source_tile_size": [
+        588,
+        440
+      ],
+      "bytes": 147698,
+      "sha256": "2446106a02931ed86f2feaab256d28cb1de1287d2e950af9abb178f1f8bd9a61"
+    },
+    {
+      "path": "restaurants/biryani-1.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 191052,
+      "sha256": "dbdab8bc5b23341302d8c9c25da1dd2db6d8337dfe4d4cc3226506edce7318a1"
+    },
+    {
+      "path": "restaurants/biryani-2.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 134142,
+      "sha256": "b9368197b66438f5e7925f0499e4f1303e6c75c278ae0a01948b019a0ae738db"
+    },
+    {
+      "path": "restaurants/biryani-3.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        338
+      ],
+      "bytes": 168470,
+      "sha256": "242447a40e186645a58b652f1efc14d89901f58c3631e9d621c022c5ecf7f7b1"
+    },
+    {
+      "path": "restaurants/chinese-1.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        679,
+        379
+      ],
+      "bytes": 140166,
+      "sha256": "8b3d4b90f0e2a7ddb22be7ecc063a81b61fda008ef11965fe8e4c7df21a870bb"
+    },
+    {
+      "path": "restaurants/chinese-2.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        680,
+        380
+      ],
+      "bytes": 111884,
+      "sha256": "80454f95498601d8bd369399a742d1d5fbaace348675b7f22a010f10a76f21b0"
+    },
+    {
+      "path": "restaurants/chinese-3.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        679,
+        380
+      ],
+      "bytes": 162052,
+      "sha256": "4c43cb995f734da9804816843294aeffa06638e177d040ee741452e1740c8f4c"
+    },
+    {
+      "path": "restaurants/desserts-1.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        338
+      ],
+      "bytes": 145682,
+      "sha256": "c1fadf29bc464372ab7013a21e8cf9f1596eff84d1d3a3e0ce70b0cf441daa19"
+    },
+    {
+      "path": "restaurants/desserts-2.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 140574,
+      "sha256": "22b61bda0a66ff1618bcee0df4cdb75d02ff72768105afaaa619a7f887b4123d"
+    },
+    {
+      "path": "restaurants/desserts-3.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 155200,
+      "sha256": "d819922a28fab3066186b30edbd19ee4aebf5338b749c7f342c4855f39d865f8"
+    },
+    {
+      "path": "restaurants/healthy-1.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 174608,
+      "sha256": "abcb8cff90f2f2b2f89d53b3154f4e8d7b5f416ceb2db06c3eca371fbbfcba1a"
+    },
+    {
+      "path": "restaurants/healthy-2.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 147948,
+      "sha256": "a9c59e81db2bd80ce6e70cbf7b6bb039cd022736bf96e8d0f4a1668de6d0f544"
+    },
+    {
+      "path": "restaurants/healthy-3.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        338
+      ],
+      "bytes": 162014,
+      "sha256": "bea161aeba6a46eadfd1ee97d2975478822301046e37278864729cbb25445d36"
+    },
+    {
+      "path": "restaurants/north-indian-1.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 168824,
+      "sha256": "d7d0466de3c0ec59053021a19086c634cbf8ff78eb9d9e651fcd6c530ecabb55"
+    },
+    {
+      "path": "restaurants/north-indian-2.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 163164,
+      "sha256": "a25de0a7e80cfac31c6642b2172e8f1bfeb09799c1e5813701cb0d71d2cca698"
+    },
+    {
+      "path": "restaurants/north-indian-3.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        338
+      ],
+      "bytes": 149340,
+      "sha256": "7d56c230a46becf9c50c90cce538f3eb7e6c894336a04c0531ec35b4ba085b87"
+    },
+    {
+      "path": "restaurants/seafood-1.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        338
+      ],
+      "bytes": 146888,
+      "sha256": "f01b2b76e9db4c55b6d4514cc226072d9c857f2e4055bfbe0388675b5863e9ac"
+    },
+    {
+      "path": "restaurants/seafood-2.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 137614,
+      "sha256": "ac17939fa2f756971b34dd5096bf4797bbd76e244a4afc91b3fd55037821d06f"
+    },
+    {
+      "path": "restaurants/seafood-3.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 165890,
+      "sha256": "ce2e2e530b5a650f5d2345bdf00e75eec3e36098d19c9407609734de843f7fe8"
+    },
+    {
+      "path": "restaurants/south-indian-1.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        680,
+        380
+      ],
+      "bytes": 168482,
+      "sha256": "f102cb3113ac209cb198fc4553006f4096518bc5a41353653081d7b96d826f3a"
+    },
+    {
+      "path": "restaurants/south-indian-2.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        679,
+        380
+      ],
+      "bytes": 138072,
+      "sha256": "3dc7bdb40986916e050f386b63fe1d248d3a1245ef183a73b17faf672e50e6d7"
+    },
+    {
+      "path": "restaurants/south-indian-3.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        680,
+        379
+      ],
+      "bytes": 142748,
+      "sha256": "c169c7bf74177d22796ae98da485cd7d052645042e5a0537fdcf524746758fa4"
+    },
+    {
+      "path": "restaurants/street-food-1.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        338
+      ],
+      "bytes": 169606,
+      "sha256": "1224b243842ea6bb7887ad92245afe1faec07c53db667ad55619b730d5b4ae33"
+    },
+    {
+      "path": "restaurants/street-food-2.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 148118,
+      "sha256": "4303c580c964e2773794986cbab8bb6826c5ed759c74141b3fadd6493718e9bf"
+    },
+    {
+      "path": "restaurants/street-food-3.webp",
+      "width": 1600,
+      "height": 900,
+      "source_tile_size": [
+        764,
+        337
+      ],
+      "bytes": 160192,
+      "sha256": "ede79cd9f482f9f6789c684977edc37e67c1b78e556d2ae84db402ddfce953ee"
+    }
+  ]
+}
