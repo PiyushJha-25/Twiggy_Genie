@@ -172,26 +172,53 @@ class FoundationChecks(ApiFixture):
 
     def test_auth(self):
         email = f"{uuid4().hex}@example.org"
-        credentials = dict(email=email, password=secrets.token_urlsafe(18))
+        credentials = dict(email=email, password="Valid!Password123", full_name="  María  Chen  ")
         signup = self.client.post("/api/auth/signup", json=credentials)
         self.assertEqual(signup.status_code, 201)
         duplicate = {**credentials, "email": email.upper()}
         self.assertEqual(self.client.post("/api/auth/signup", json=duplicate).status_code, 409)
-        login = self.client.post("/api/auth/login", json=credentials)
+        login_credentials = {"email": email, "password": credentials["password"]}
+        login = self.client.post("/api/auth/login", json=login_credentials)
         self.assertEqual(login.status_code, 200)
         me = self.client.get("/api/auth/me", headers=headers(login.json()["token"]))
         self.assertEqual(me.json()["email"], email)
+        self.assertEqual(self.client.get("/api/profile", headers=headers(login.json()["token"])).json()["full_name"],
+                         "María Chen")
         self.assertEqual(set(me.json()), {"id", "email", "is_evaluation"})
         with Session(self.db) as db:
             stored = db.scalar(select(User.password_hash).filter_by(email=email))
             self.assertTrue(stored.startswith("$argon2id$"))
             self.assertTrue(passwords.verify(stored, credentials["password"]))
         for change in [{"password": "incorrect-password"}, {"email": "missing@example.org"}]:
-            res = self.client.post("/api/auth/login", json={**credentials, **change})
+            res = self.client.post("/api/auth/login", json={**login_credentials, **change})
             self.assertEqual(res.status_code, 401)
         bad = self.client.post("/api/auth/signup", json={"email": "bad", "password": "short"})
         self.assertEqual(bad.status_code, 422)
         self.assertNotIn("short", bad.text)
+
+    def test_registration_rules_and_legacy_login(self):
+        email = f"{uuid4().hex}@example.org"
+        base = {"email": email, "password": "Valid!Password123", "full_name": "李 María"}
+        for change in ({"password": "lowercase1!"}, {"password": "UPPERCASE1!"},
+                       {"password": "NoNumber!"}, {"password": "NoSpecial123"},
+                       {"full_name": "   "}, {"full_name": "123456"}, {"email": "bad-address"}):
+            with self.subTest(change=change):
+                self.assertEqual(self.client.post("/api/auth/signup", json={**base, **change}).status_code, 422)
+        created = self.client.post("/api/auth/signup", json=base)
+        self.assertEqual(created.status_code, 201)
+        profile = self.client.get("/api/profile", headers=headers(created.json()["token"]))
+        self.assertEqual(profile.json()["full_name"], "李 María")
+        with Session(self.db) as db:
+            user = db.scalar(select(User).filter_by(email=email))
+            user.password_hash = passwords.hash("LegacyPassword1")
+            db.commit()
+        self.assertEqual(self.client.post("/api/auth/login", json={"email": email.upper(),
+                         "password": "LegacyPassword1"}).status_code, 200)
+        self.assertEqual(self.client.post("/api/auth/login", json={"email": email,
+                         "password": "wrong-password"}).status_code, 401)
+        self.assertEqual(self.client.post("/api/auth/signup", json={**base, "email": email.upper()}).status_code, 409)
+        self.assertEqual(self.client.post("/api/auth/signup", json={**base, "email":
+                         f"{uuid4().hex}@gmial.com"}).status_code, 201)
 
     def test_profile_ownership(self):
         first, second = self.evaluate(), self.evaluate()

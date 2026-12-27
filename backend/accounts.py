@@ -1,5 +1,6 @@
 from decimal import Decimal
 from functools import lru_cache
+import unicodedata
 from secrets import token_urlsafe
 from typing import Annotated, Literal
 from uuid import UUID
@@ -30,6 +31,13 @@ def canonical_label(label):
 Allergen = Annotated[Literal[*ALLERGENS], BeforeValidator(canonical_label)]
 City = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Budget = Annotated[Decimal, Field(gt=0, max_digits=9, decimal_places=2)]
+
+
+def valid_name(value: str) -> str:
+    name = " ".join(value.split())
+    if not 2 <= len(name) <= 100 or not any(unicodedata.category(char).startswith("L") for char in name):
+        raise ValueError("Enter a name with 2–100 characters and at least one letter")
+    return name
 
 
 class Input(BaseModel):
@@ -68,6 +76,11 @@ class ProfileEdit(Input):
     spice_level: int | None = Field(default=None, strict=True, ge=0, le=5)
     language: str | None = Field(default=None, pattern=r"^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8}){0,2}$")
 
+    @field_validator("full_name")
+    @classmethod
+    def name_rules(cls, value):
+        return valid_name(value) if value is not None else value
+
     @model_validator(mode="after")
     def validate_changes(self):
         if (self.latitude is None) != (self.longitude is None):
@@ -85,6 +98,24 @@ class Credentials(Input):
     @classmethod
     def canonical(cls, value):
         return value.lower()
+
+
+class SignupCredentials(Credentials):
+    full_name: str | None = None
+
+    @field_validator("full_name")
+    @classmethod
+    def name_rules(cls, value):
+        return valid_name(value) if value is not None else value
+
+    @field_validator("password")
+    @classmethod
+    def strong_password(cls, value):
+        raw = value.get_secret_value()
+        if not (any(char.isupper() for char in raw) and any(char.islower() for char in raw)
+                and any(char.isdigit() for char in raw) and any(not char.isalnum() for char in raw)):
+            raise ValueError("Password needs uppercase, lowercase, number and special character")
+        return value
 
 
 class Token(BaseModel):
@@ -202,8 +233,8 @@ def view(profile, address):
     )
 
 
-def create_identity(db, user, preferences=None):
-    user.profile = Profile()
+def create_identity(db, user, preferences=None, full_name=None):
+    user.profile = Profile(full_name=full_name)
     db.add(user)
     try:
         db.flush()
@@ -220,9 +251,10 @@ def create_identity(db, user, preferences=None):
 
 
 @router.post("/auth/signup", status_code=201)
-def signup(body: Credentials, db: DB) -> Token:
+def signup(body: SignupCredentials, db: DB) -> Token:
     hashed = passwords.hash(body.password.get_secret_value())
-    return create_identity(db, User(email=body.email, password_hash=hashed, is_evaluation=False))
+    return create_identity(db, User(email=body.email, password_hash=hashed, is_evaluation=False),
+                           full_name=body.full_name)
 
 
 @lru_cache(maxsize=1)

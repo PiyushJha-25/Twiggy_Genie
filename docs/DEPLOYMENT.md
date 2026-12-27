@@ -1,6 +1,6 @@
 # Deploy Twiggy Genie on free tiers
 
-**Status: deployment has not been performed.** No Render service, Vercel project, production Neon branch, public URL or paid resource was created. Deployment needs the owner's explicit permission. This runbook uses only free plans and placeholders; it never contains live credentials.
+**Status: owner-reported deployment.** The supplied public URLs are [frontend](https://twiggy-genie-two-ebon.vercel.app/), [backend](https://twiggy-genie-ludo.onrender.com) and [MCP](https://twiggy-genie-ludo.onrender.com/mcp). This runbook uses free-tier placeholders and contains no live credentials. Its setup steps are for a new deployment and were not rerun for this documentation update.
 
 ## Topology
 

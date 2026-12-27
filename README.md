@@ -1,10 +1,145 @@
 # Twiggy Genie
 
-Indian food ordering for web and external assistants. FastAPI serves authenticated [commerce](#phase-3-commerce-api) and eight official [MCP tools](docs/MCP_GUIDE.md). The [Phase 6 web app](#phase-6-web-app) connects to the same accounts, menus, carts and orders. See [verification results](docs/PROGRESS.md) and the free-tier [deployment runbook](docs/DEPLOYMENT.md). Deployment has not been performed; it requires owner permission and real credentials.
+<p align="center"><img src="docs/images/hero.svg" alt="Twiggy Genie — You crave it. Genie finds it." width="100%"></p>
+
+<p align="center"><strong>You crave it. Genie finds it.</strong><br>Indian food ordering for people and external AI assistants, grounded in one catalogue and one guarded commerce backend.</p>
+
+<p align="center">
+  <a href="https://twiggy-genie-two-ebon.vercel.app/"><img alt="Live demo" src="https://img.shields.io/badge/Live-Demo-D7FF73?style=for-the-badge&amp;labelColor=21132E&amp;color=D7FF73"></a>
+  <a href="https://twiggy-genie-ludo.onrender.com/mcp"><img alt="MCP Streamable HTTP" src="https://img.shields.io/badge/MCP-Streamable%20HTTP-B888E9?style=for-the-badge&amp;labelColor=21132E"></a>
+  <a href="docs/MCP_GUIDE.md"><img alt="Documentation" src="https://img.shields.io/badge/Read-the%20docs-FFF8EA?style=for-the-badge&amp;labelColor=21132E"></a>
+</p>
+
+<p align="center">
+  <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-21132E?style=flat-square">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Python-009688?style=flat-square">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/Neon-PostgreSQL-5B3A8B?style=flat-square">
+  <img alt="MCP tools" src="https://img.shields.io/badge/MCP%20tools-8%2F8-D7FF73?style=flat-square&amp;labelColor=21132E">
+  <img alt="Official M6 success" src="https://img.shields.io/badge/Official%20M6-88%25-5B3A8B?style=flat-square">
+</p>
+
+<p align="center"><a href="https://twiggy-genie-two-ebon.vercel.app/"><strong>Open live demo</strong></a> · <a href="https://twiggy-genie-ludo.onrender.com/mcp"><strong>Connect an MCP client</strong></a> · <a href="docs/DEPLOYMENT.md"><strong>Deployment guide</strong></a> · <a href="https://github.com/PiyushJha-25/Twiggy_Genie"><strong>Source repository</strong></a></p>
+
+## Why Twiggy Genie?
+
+Food discovery gets difficult when a request combines taste, diet, allergens, delivery time and a spending limit. Twiggy Genie turns an English or Hinglish request into catalogue searches, shows the actual matching dishes and asks for review before any protected cart or order action. The same eight commerce tools are available to external MCP-compatible assistants. This is a **simulated** ordering and delivery experience; no payment or courier integration is claimed.
+
+| Catalogue | Connectivity | Official M6 evaluation |
+| :---: | :---: | :---: |
+| **120** restaurants · **3,000** dishes · **6** cities | **8/8** mandatory MCP tools verified through an external production client, as reported by the owner | **25** official intents · **22 passed** · **3 failed** · **88%** task success |
+
+The evaluation recorded **zero constraint violations**, **2.52** average MCP tool calls and **3.4 s** average latency. The supplemental catalogue-supported view is **22/22**, excluding three source-data limitations; it does **not** replace the official 88% result. Actual provider billing and token usage were unavailable. [See the full methodology, retries and failure reasons](#official-m6-evaluation-status).
+
+## Product gallery
+
+These are real captures from the isolated local application fixture with synthetic accounts and illustrative food artwork. They are not production screenshots. No token, password or real customer's data is shown.
+
+| Landing and personalised home | Discovery and real catalogue cards |
+| --- | --- |
+| <img src="docs/images/landing.jpg" alt="Twiggy Genie public landing page" width="100%"> | <img src="docs/images/discovery.jpg" alt="Restaurant and dish discovery with filters" width="100%"> |
+| **Genie recommendations** | **Cart and Budget Lock** |
+| <img src="docs/images/genie-recommendations.jpg" alt="Genie recommendation cards and tool-driven conversation" width="100%"> | <img src="docs/images/cart.jpg" alt="Cart with authoritative pricing and Budget Lock" width="100%"> |
+| **Responsive mobile home** | **Personalised desktop home** |
+| <img src="docs/images/mobile-home.jpg" alt="Twiggy Genie home at a mobile viewport" width="55%"> | <img src="docs/images/home.jpg" alt="Twiggy Genie personalised desktop home" width="100%"> |
+
+[Live simulated tracking](https://twiggy-genie-two-ebon.vercel.app/orders) and [Genie Squad](https://twiggy-genie-two-ebon.vercel.app/squad) are implemented. Safe screenshots of those authenticated states were not available for this gallery; the existing Squad test capture contains a private invitation link and is intentionally excluded.
+
+## What works
+
+| Area | Implemented capability |
+| --- | --- |
+| **Commerce** | Signup, login, profile, saved addresses, city-aware catalogue, compound filters, cart, checkout preview, order history, reorder, cancellation and restart-safe simulated tracking. |
+| **Genie** | Persistent English/Hinglish conversations, NVIDIA structured planning, grounded recommendations, SSE text and tool traces, preference memory, budget-aware alternatives and explicit approval cards. |
+| **MCP** | Authenticated Streamable HTTP at `/mcp`; all eight mandatory typed tools share the REST commerce service and per-user state. |
+| **Safety** | Server-side diet and listed-allergen checks, authoritative DB prices, Budget Lock, single-use expiring confirmations, a separate approval above ₹2,000 and prompt-injection-resistant catalogue handling. |
+| **Bonus** | Browser speech input/output with editable transcripts, time-of-day ranking, genuine post-order feedback, and Genie Squad group ordering with member-specific rules and simulated bill splits. |
+
+## Stack and system design
+
+| Layer | Technology |
+| --- | --- |
+| Web | Next.js 15 App Router, TypeScript, Tailwind CSS, Motion, Lucide |
+| API and agent | FastAPI, SQLAlchemy, Alembic, NVIDIA OpenAI-compatible planning, SSE |
+| External assistants | Official Python MCP SDK, authenticated Streamable HTTP |
+| Identity and data | JWT, Argon2id, Neon PostgreSQL, official 120/3,000 catalogue |
+| Free-tier hosting | Vercel frontend, Render backend, Neon database |
+
+```mermaid
+flowchart LR
+  Person[Customer] --> Web[Next.js web app]
+  Assistant[External AI assistant] --> MCP[MCP Streamable HTTP /mcp]
+  Web -->|Same-origin REST and SSE proxy| API[FastAPI on Render]
+  API --> Genie[Genie turn controller]
+  Genie -->|Authenticated MCP client| MCP
+  Genie -->|Structured plan| NVIDIA[NVIDIA model]
+  MCP --> Commerce[Shared commerce service]
+  API --> Commerce
+  Commerce --> DB[(Neon PostgreSQL)]
+```
+
+```mermaid
+sequenceDiagram
+  actor Human as Customer
+  participant Genie as Genie chat / MCP client
+  participant Tools as Shared commerce tools
+  Human->>Genie: Food request and constraints
+  Genie->>Tools: Search real restaurants and menus
+  Tools-->>Human: Grounded choices and listed restrictions
+  Human->>Genie: Select dish / review cart edit
+  Genie->>Tools: Approved cart mutation
+  Genie->>Tools: Preview order
+  Tools-->>Human: Total, ETA and expiring confirmation
+  Human->>Genie: Explicit checkout approval
+  opt Total above ₹2,000
+    Tools-->>Human: Separate high-value challenge
+    Human->>Genie: Second explicit approval
+  end
+  Genie->>Tools: Place order with valid confirmation
+  Tools-->>Human: Simulated order ID and tracking
+```
+
+## The eight MCP tools
+
+| Tool | Purpose |
+| --- | --- |
+| `search_restaurants` | Search actual same-city restaurants and qualifying dishes under filters. |
+| `get_menu` | Inspect a restaurant's actual menu and item compatibility. |
+| `add_to_cart` | Propose a validated, versioned cart edit using database prices. |
+| `view_cart` | Read the authenticated user's basket, total, ETA and budget state. |
+| `preview_order` | Revalidate checkout and issue a five-minute confirmation. |
+| `place_order` | Place only after explicit approval and a valid confirmation; challenge high-value orders. |
+| `track_order` | Read the owner's simulated status and persisted milestones. |
+| `cancel_order` | Cancel an owned order while its state permits cancellation. |
+
+**External connection:** use `https://twiggy-genie-ludo.onrender.com/mcp` with Streamable HTTP and `Authorization: Bearer <access_token>`. A disposable evaluator identity comes from `POST https://twiggy-genie-ludo.onrender.com/api/eval/token` with JSON such as `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}`; each valid call creates a fresh isolated user and returns `{"token":"..."}`. Keep the token private. [Complete client setup, schemas and error examples](docs/MCP_GUIDE.md) and [the reproducible local PowerShell contract](#evaluator-contract) are below.
+
+> [!IMPORTANT]
+> The AI proposes actions; backend policy decides eligibility. Saved diet, listed allergens, city, availability, budget and database prices remain authoritative. Absence of a listed allergen is **not** a guarantee against unlisted ingredients or cross-contact. Cart writes, checkout, cancellation and Squad actions require their documented review steps; an external bearer token alone cannot prove human consent.
+
+## Documentation map
+
+[Official brief](HACKATHON_BRIEF.md) · [PRD](docs/PRD.md) · [Architecture and data model](ARCHITECTURE.md) · [MCP guide](docs/MCP_GUIDE.md) · [Genie SSE contract](docs/GENIE_API.md) · [Dataset analysis](docs/DATASET_ANALYSIS.md) · [29-screen design map](docs/DESIGN_MAPPING.md) · [Evaluation guide](evals/README.md) · [Progress and verification](docs/PROGRESS.md)
+
+## AI usage log
+
+| Use | Recorded scope and limit |
+| --- | --- |
+| Product UI reference | Google Stitch supplied the 29-screen design export; screenshots in this README are captures of the implemented local application, not raw Stitch mockups. |
+| Runtime food planning | The configured NVIDIA Nemotron model proposes typed plans; the official M6 connected and targeted runs recorded **30 hosted attempts and 28 responses** across all attempts. Tool use and commerce enforcement remain server-side. |
+| Development assistance | Codex and OpenCode were used during implementation and refinement. No exact assisted-code percentage or provider token total was recorded, so none is claimed. |
+| Cost | The reports contain only a conditional free-quota estimate. Actual provider token usage and billed cost are unavailable. |
+
+## Credits and acknowledgements
+
+Built for the India AI Open hackathon using its official Twiggy Genie catalogue and intent dataset. Visual direction comes from the supplied Google Stitch export; local dish and restaurant images are illustrative artwork. Thanks to the maintainers of Next.js, FastAPI, the official MCP Python SDK and the free-tier infrastructure used for the demo.
+
+---
+
+Indian food ordering for web and external assistants. FastAPI serves authenticated [commerce](#phase-3-commerce-api) and eight official [MCP tools](docs/MCP_GUIDE.md). The [web app](#phase-6-web-app) connects to the same accounts, menus, carts and orders. The detailed setup, API, security and evaluation instructions below remain the authoritative reproduction guide.
 
 ## Deployment readiness
 
-The [Render, Vercel and Neon runbook](docs/DEPLOYMENT.md) covers environment variables, migration order, health checks, MCP security and rollback. It uses placeholders only and creates no resources.
+The [Render, Vercel and Neon runbook](docs/DEPLOYMENT.md) covers environment variables, migration order, health checks, MCP security and rollback. The owner supplied the public deployment links above; this documentation edit did not deploy or change resources.
 
 ## Customer feedback
 
@@ -145,6 +280,13 @@ Excluding only the three verified catalogue-limited cases gives **22/22 (100%)**
 
 The source reports supply a **conditional ₹0 incremental estimate** only if all hosted usage stayed within NVIDIA's free quota without paid overage. Actual billed cost and provider token usage are **unknown**, not ₹0. The all-attempt count includes 32 executed attempts, including the timeout, and 11 skipped report slots.
 
+To run a **new** official 25-intent end-to-end evaluation with the configured NVIDIA provider, from the repository root, use the command below. It creates isolated evaluation users, invokes the real Genie agent and MCP tools, and writes a separate report without overwriting the finalized result. It requires configured provider access and the `--approve-simulated-orders` flag for the documented disposable-user checkout cases. See [selection and scoring details](evals/README.md).
+
+```powershell
+Set-Location C:\Users\pragy\twiggy-genie
+& .\.venv\Scripts\python.exe evals\official_m6.py --live --approve-simulated-orders --out evals\results\m6-new-run.json
+```
+
 To reproduce the read-only consolidation from the saved reports:
 
 ```powershell
@@ -197,7 +339,7 @@ Generate a local key once for a new blank JWT_SECRET using the command below. An
 
 ## Verify, migrate and seed
 
-For Phase 3 use the [verification runbook](#phase-3-verification-on-windows) first. The connected development database is at 0002_commerce with the owner-verified catalogue. The following initial provisioning instructions apply only to an empty development branch. They need no production credentials.
+For Phase 3 use the [verification runbook](#phase-3-verification-on-windows) first. The owner previously verified `0002_commerce` and the seeded catalogue; later additive migrations through `0006_feedback` were also reported applied. The following initial provisioning instructions apply **only to an empty development branch**. Do not rerun seeding against an existing production database.
 
 ~~~powershell
 $py = ".\.venv\Scripts\python.exe"
@@ -232,9 +374,13 @@ The first two routes check process liveness. The third executes SELECT 1 and ret
 
 Use JSON and send Authorization with the Bearer scheme on authenticated requests. Normal users start with an incomplete profile. All changes derive the owner from the verified subject.
 
+### Test login without shared credentials
+
+Open the [live signup page](https://twiggy-genie-two-ebon.vercel.app/signup) (or `http://localhost:3000/signup` when running locally). Register a **disposable account you control** with a valid email, a name, and a password of 8–128 characters containing uppercase, lowercase, a number and a special character. Complete the location onboarding using one of the six supported cities. Sign out, then use the [live login page](https://twiggy-genie-two-ebon.vercel.app/login) (or `/login` locally) with the same email and password. Open Profile to confirm that the session and saved preferences loaded. No shared judge password or pre-existing test credentials are published; registration creates a fresh account. Existing registered accounts can continue signing in with their original passwords. The [evaluator endpoint](#evaluator-contract) creates separate disposable bearer identities for MCP tests.
+
 | Method and path | Request | Successful result |
 | --- | --- | --- |
-| POST /api/auth/signup | email and password of 8–128 characters | 201 with token |
+| POST /api/auth/signup | email, optional full_name, and new password of 8–128 characters with uppercase, lowercase, number and special character | 201 with token |
 | POST /api/auth/login | email and password | 200 with token |
 | GET /api/auth/me | bearer | ID, email and evaluation flag |
 | GET /api/profile | bearer | preferences, default destination and version |

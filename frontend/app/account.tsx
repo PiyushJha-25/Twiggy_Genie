@@ -27,9 +27,29 @@ import { api, Profile, label, allergens, cities, dietNames, message, safePath } 
 import { Art, Brand, BrandBar, Rules, Problem, Back, useApp } from "./ui";
 import { VoicePreferences } from "./voice";
 
+const emailTypos: Record<string, string> = {
+  "gmail.co": "gmail.com", "gmial.com": "gmail.com", "gmal.com": "gmail.com", "outlok.com": "outlook.com",
+};
+function emailHint(email: string) {
+  const [local, domain] = email.trim().toLowerCase().split("@");
+  return local && emailTypos[domain] ? `${local}@${emailTypos[domain]}` : "";
+}
+const passwordChecks = [
+  ["At least 8 characters", (value: string) => value.length >= 8],
+  ["Uppercase letter", (value: string) => /\p{Lu}/u.test(value)],
+  ["Lowercase letter", (value: string) => /\p{Ll}/u.test(value)],
+  ["Number", (value: string) => /\d/.test(value)],
+  ["Special character", (value: string) => /[^\p{L}\p{N}]/u.test(value)],
+] as const;
+
 export function Login({ signup }: { signup: boolean }) {
   const [error, fail] = useState(""),
     [show, toggle] = useState(false),
+    [showRepeat, toggleRepeat] = useState(false),
+    [nameInput, setNameInput] = useState(""),
+    [emailInput, setEmailInput] = useState(""),
+    [passwordInput, setPasswordInput] = useState(""),
+    [repeatInput, setRepeatInput] = useState(""),
     [pending, set] = useState(false),
     [next, setNext] = useState(""),
     [food, setFood] = useState("");
@@ -43,12 +63,28 @@ export function Login({ signup }: { signup: boolean }) {
   if (next) linkQuery.set("next", next);
   if (food) linkQuery.set("food", food);
   const linkSuffix = linkQuery.toString() ? "?" + linkQuery.toString() : "";
+  const nameInvalid = !!nameInput.trim() && (nameInput.trim().length < 2 || !/\p{L}/u.test(nameInput));
+  const emailInvalid = !!emailInput.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailInput.trim());
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (lock.current) return;
     const form = new FormData(e.currentTarget);
-    const password = form.get("password");
+    const password = String(form.get("password") || "");
+    const email = String(form.get("email") || "").trim().toLowerCase();
+    const fullName = String(form.get("name") || "").trim().replace(/\s+/g, " ");
     fail("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      fail("Enter a valid email address.");
+      return;
+    }
+    if (signup && (fullName.length < 2 || fullName.length > 100 || !/\p{L}/u.test(fullName))) {
+      fail("Enter a name with 2–100 characters and at least one letter.");
+      return;
+    }
+    if (signup && passwordChecks.some(([, check]) => !check(password))) {
+      fail("Use a password with at least 8 characters, uppercase, lowercase, number and special character.");
+      return;
+    }
     if (signup && password !== form.get("repeat")) {
       fail("The two passwords don’t match.");
       return;
@@ -56,9 +92,10 @@ export function Login({ signup }: { signup: boolean }) {
     lock.current = true;
     set(true);
     try {
-      await api(signup ? "auth/signup" : "auth/login", { email: form.get("email"), password });
+      await api(signup ? "auth/signup" : "auth/login", {
+        email, password, ...(signup ? { full_name: fullName } : {}),
+      });
       if (signup) {
-        await api("profile", { full_name: form.get("name") }, "PATCH");
         if (next && !next.startsWith("/onboarding")) sessionStorage.setItem("onboarding-return", next);
         else sessionStorage.removeItem("onboarding-return");
       }
@@ -111,12 +148,25 @@ export function Login({ signup }: { signup: boolean }) {
                 name="name"
                 pattern=".*\S.*"
                 placeholder="Your full name"
+                value={nameInput}
+                onChange={(event) => setNameInput(event.target.value)}
+                aria-describedby="signup-name-help"
+                aria-invalid={nameInvalid}
               />
+              <small id="signup-name-help" role="status">{nameInvalid
+                ? "Enter at least two characters, including a letter." : "Use 2–100 characters and at least one letter."}</small>
             </label>
           )}
           <label>
             Email address
-            <input type="email" required autoComplete="email" name="email" placeholder="you@example.com" />
+            <input type="email" required autoComplete="email" name="email" placeholder="you@example.com"
+              value={emailInput} onChange={(event) => setEmailInput(event.target.value)}
+              aria-invalid={emailInvalid}
+              aria-describedby={emailInvalid ? "email-format" : emailHint(emailInput) ? "email-suggestion" : undefined} />
+            {emailInvalid && <small id="email-format" role="status">Enter a valid email address.</small>}
+            {emailHint(emailInput) && <small id="email-suggestion" role="status">
+              Did you mean {emailHint(emailInput)}? Edit your email if needed; it will not be changed automatically.
+            </small>}
           </label>
           <label>
             Password
@@ -129,6 +179,9 @@ export function Login({ signup }: { signup: boolean }) {
                 type={show ? "text" : "password"}
                 autoComplete={signup ? "new-password" : "current-password"}
                 placeholder="At least 8 characters"
+                value={passwordInput}
+                onChange={(event) => setPasswordInput(event.target.value)}
+                aria-describedby={signup ? "password-requirements" : undefined}
               />
               <button
                 type="button"
@@ -139,16 +192,25 @@ export function Login({ signup }: { signup: boolean }) {
               </button>
             </div>
           </label>
+          {signup && <div id="password-requirements" className="stack" aria-label="Password requirements">
+            {passwordChecks.map(([text, check]) => <small key={text}>
+              {check(passwordInput) ? "✓" : "○"} {text}
+            </small>)}
+          </div>}
           {signup && (
             <label>
               Confirm password
-              <input
-                required
-                type="password"
-                name="repeat"
-                autoComplete="new-password"
-                placeholder="Re-enter your password"
-              />
+              <div className="field"><input required type={showRepeat ? "text" : "password"}
+                name="repeat" autoComplete="new-password" placeholder="Re-enter your password"
+                value={repeatInput} onChange={(event) => setRepeatInput(event.target.value)}
+                aria-invalid={!!repeatInput && repeatInput !== passwordInput}
+                aria-describedby="password-match" />
+                <button type="button" onClick={() => toggleRepeat(!showRepeat)}
+                  aria-label={showRepeat ? "Hide confirmation password" : "Show confirmation password"}>
+                  {showRepeat ? <EyeOff /> : <Eye />}
+                </button></div>
+              <small id="password-match" role="status">{repeatInput && repeatInput !== passwordInput
+                ? "Passwords do not match." : repeatInput ? "Passwords match." : "Re-enter the same password."}</small>
             </label>
           )}
           <small>

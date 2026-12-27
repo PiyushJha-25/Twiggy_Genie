@@ -2,7 +2,7 @@
 
 ## Implemented through Phase 7C
 
-Next.js serves the [responsive web client](docs/DESIGN_MAPPING.md). Its same-origin route handler forwards allowlisted REST and Genie SSE calls to FastAPI. Login exchanges the bearer token for an HttpOnly SameSite cookie. Browser mutations require a custom request header and check the supplied Origin against the host. The server forwards credentials per request. The chat client reconciles interrupted streams against authenticated history without replaying approvals. Cart and checkout use REST, Genie uses authenticated MCP and both read the same database. The browser polls persisted order progress. Assistant credentials are reauthenticated, scoped to MCP and revocable through the profile version. New chat starts a fresh context after outstanding reviews are resolved. FastAPI exposes both liveness routes, a database probe and the [account API](README.md#authentication-and-profiles). PostgreSQL is the configured runtime. SQLite runs only in isolated tests. The owner verified both Neon connection modes in Phase 2. The owner verified 0002_commerce at head and the seeded catalogue on Neon.
+Next.js serves the [responsive web client](docs/DESIGN_MAPPING.md). Its same-origin route handler forwards allowlisted REST and Genie SSE calls to FastAPI. Login exchanges the bearer token for an HttpOnly SameSite cookie. Browser mutations require a custom request header and check the supplied Origin against the host. The server forwards credentials per request. The chat client reconciles interrupted streams against authenticated history without replaying approvals. Cart and checkout use REST, Genie uses authenticated MCP and both read the same database. The browser polls persisted order progress. Assistant credentials are reauthenticated, scoped to MCP and revocable through the profile version. New chat starts a fresh context after outstanding reviews are resolved. FastAPI exposes both liveness routes, a database probe and the [account API](README.md#authentication-and-profiles). PostgreSQL is the configured runtime. SQLite runs only in isolated tests. The owner verified both Neon connection modes in Phase 2, the seeded catalogue, and later additive migrations through 0006_feedback.
 
 ### Voice and time-aware recommendations
 
@@ -39,6 +39,17 @@ Profile PATCH takes a row lock, updates the owned address and exclusions, and in
 
 ## Runtime and proposed adapters
 
+### Engineering trade-offs
+
+| Choice | Benefit | Limit |
+| --- | --- | --- |
+| One FastAPI service for REST, Genie and MCP | Shared commerce rules, database transactions and deployment on a free tier | A single backend is a capacity and availability boundary. |
+| PostgreSQL snapshots and versioned confirmations | Authoritative prices, ownership checks and retry-safe simulated orders | More round trips and short-lived confirmation records; a changed cart requires a new preview. |
+| Stateless MCP transport with request bearer authentication | External clients can connect without shared mutable server sessions | Clients must retain their bearer token securely and reinitialize as required. |
+| Persisted order milestones reconciled on reads | Delivery simulation survives process restarts without a paid queue | Milestones are simulated, not real restaurant or courier events. |
+| NVIDIA structured planner with deterministic commerce enforcement | Flexible English/Hinglish requests without granting the model purchase authority | Hosted inference can be unavailable; catalogue and backend constraints determine eligible results. |
+
+
 ```mermaid
 flowchart LR
   Web[Next.js on Vercel] -->|HTTPS REST and SSE| API
@@ -53,7 +64,7 @@ flowchart LR
   Genie -->|filtered context| Model[NVIDIA hosted planner]
 ```
 
-Use one Python deployable and a single service layer. Vercel, Render and Neon are planned free tiers subject to availability. Keep costs at ₹0. Configure TLS, exact allowed origins and server-only provider keys. Use pooled database access at runtime, SQLAlchemy transactions and versioned Alembic migrations. Preserve original IDs in repeatable imports from data. Users own profiles, carts, conversations, previews and orders. Persist order line prices and addresses as historical snapshots.
+Use one Python deployable and a single service layer. The owner supplied deployed Vercel, Render and Neon endpoints on free tiers. Keep costs at ₹0. Configure TLS, exact allowed origins and server-only provider keys. Use pooled database access at runtime, SQLAlchemy transactions and versioned Alembic migrations. Preserve original IDs in repeatable imports from data. Users own profiles, carts, conversations, previews and orders. Persist order line prices and addresses as historical snapshots.
 
 ## Identity and adapters
 
@@ -65,7 +76,7 @@ FastAPI exposes the [commerce contract](README.md#phase-3-commerce-api). The [MC
 
 [REST adapters](backend/commerce/routes.py) construct a per-request [Commerce service](backend/commerce/orders.py) with a verified principal and one SQLAlchemy session. The service inherits cart operations from [Basket](backend/commerce/basket.py) and restaurant queries from [Catalogue](backend/commerce/catalogue.py). The [Pydantic contracts](backend/commerce/contracts.py) define validated inputs and serialisable outputs. REST maps domain errors to status codes. MCP publishes Pydantic input and output schemas and translates domain failures into structured tool errors. See the [MCP guide](docs/MCP_GUIDE.md) for transport limits, allowed hosts and client consent. User IDs, cart totals and unit prices supplied by clients have no authority.
 
-The public service methods for the eight required operations are search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order and cancel_order. Keep the HTTP-free service methods available for external assistants. Explicit edits include update_cart_item, remove_from_cart, replace_dish and clear_cart. Genie uses the same authenticated tools. The production interface remains pending.
+The public service methods for the eight required operations are search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order and cancel_order. Keep the HTTP-free service methods available for external assistants. Explicit edits include update_cart_item, remove_from_cart, replace_dish and clear_cart. Genie uses the same authenticated tools.
 
 Revision 0002_commerce preserves the 13 existing business tables. It adds two optional delivery coordinates, basket restrictions, the digest of an approved basket, the latest preview UUID, a challenge digest, and an order simulation JSON snapshot. Existing users fall back to city estimates and existing carts default to empty additional rules. PostgreSQL indexing, stable catalogue keys, owner foreign keys, unique confirmation use and placement retry constraints come from revision 0001_foundation. Revision 0004_squad adds squad tables, order-to-squad links and check/unique constraints without altering existing personal order semantics. [Runbook](README.md#phase-3-verification-on-windows).
 
@@ -120,7 +131,7 @@ The normal suite loads official catalogue records into SQLite and tests the auth
 
 ## Conversation and fulfilment
 
-The following conversation features are planned after the commerce backend.
+The following describes the implemented conversation and fulfilment flow.
 
 NVIDIA supplies a streamed planning function over the OpenAI-compatible HTTP protocol. Keep multi-turn references scoped by user and conversation. Ask one question for an ambiguous edit. Render explanations, cheaper options and tool summaries from structured results. Descriptions are hostile data. Keep credentials, permission checks and approval decisions outside model context.
 
